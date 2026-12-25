@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=28" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=28" />
-  <title>Fitness Log v28</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=29" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=29" />
+  <title>Fitness Log v29</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -53,19 +53,6 @@
       background: var(--bg);
       color: var(--text);
       padding-bottom: 84px;
-    }
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background: url('./icon-512.png?v=28') center 45% / min(78vw, 420px) no-repeat;
-      opacity: 0.055;
-      pointer-events: none;
-      z-index: 0;
-      filter: grayscale(15%);
-    }
-    html[data-theme="light"] body::before {
-      opacity: 0.045;
     }
     header, main {
       position: relative;
@@ -609,9 +596,9 @@
 <body>
   <header>
     <div class="header-brand">
-      <img src="./icon-192.png?v=28" alt="Fitness Log logo" class="header-logo" />
+      <img src="./icon-192.png?v=29" alt="Fitness Log logo" class="header-logo" />
       <div>
-        <h1>Fitness Log v28</h1>
+        <h1>Fitness Log v29</h1>
         <div class="sub" id="statusText">Schema’s gekoppeld aan oefeningen</div>
       </div>
     </div>
@@ -873,7 +860,8 @@
           <span id="chartTitle">e1RM-ontwikkeling per sessie</span>
           <span id="chartRange" class="muted">-</span>
         </div>
-        <svg id="trendChart" viewBox="0 0 640 225" preserveAspectRatio="none"></svg>
+        <svg id="trendChart" viewBox="0 0 640 225" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="ghost-hint" id="chartTapInfo" style="margin-top:8px;">Tik op een punt in de grafiek voor sessiedetails</div>
       </div>
       <p class="muted" id="chartCaption" style="margin-top:8px;">Hover of tik op een punt voor de sessiewaarde. Geschatte 1RM via Epley.</p>
     </section>
@@ -942,9 +930,12 @@
       </div>
 
       <div class="card" style="background:var(--surface-2); margin-top:14px;">
-        <h3 style="margin:0 0 6px; font-size:0.95rem;">Basisgegevens herstellen</h3>
-        <p class="muted" style="margin:0 0 12px;">Zet het logboek terug naar de ingebouwde CSV-basis. Lokaal toegevoegde sets worden hiermee gewist.</p>
-        <button type="button" class="btn-danger" id="btnResetSeed">Herstel CSV-basis</button>
+        <h3 style="margin:0 0 6px; font-size:0.95rem;">Basisgegevens & sync</h3>
+        <p class="muted" style="margin:0 0 12px;">Laad de opgeschoonde <code>seed-data.json</code> opnieuw in (handig op een iPhone met lege of verouderde lokale data) of herstel de basis volledig.</p>
+        <div class="actions">
+          <button type="button" class="btn-ghost" id="btnReloadSeed">Herlaad seed-data.json</button>
+          <button type="button" class="btn-danger" id="btnResetSeed">Herstel CSV-basis</button>
+        </div>
       </div>
     </section>
   </main>
@@ -978,7 +969,7 @@
       Schouders: 'Schouders'
     };
 
-    const DEFAULT_SCHEMA_MAP = {"Benen": ["Hack Squat", "Legextention", "Legpress"], "Rug": ["Back Chinup close grip", "Back Chinup wide grip", "Back Extension", "Back Pull Down 1 (hoog)", "Back Pull Down 2", "Back Seated Row", "Rug Back Extension", "Rug Dipchin", "Rug Dipchin Breed", "Rug Dipchin Smal", "Rug Pull Down 1 (hoog)", "Rug Pull Down 2", "Rug Row/Rear Deltoid"], "Borst": ["Benchpress", "Borst Bench Press schuin", "Borst Bench press", "Borst Fly", "Borst chest press", "Borst liggend los per arm", "Borst schuin liggen los per arm", "Chest Bench Press Incline", "Chest Bench press", "Chest Bench press Mike Macenko's", "Chest Benchpress dumbbels", "Chest Benchpress incline dumbbels", "Chest Fly", "Chest press"], "Buik": ["Buik", "Buik / Abdominal", "Buik / Torso rotation"], "Armen": ["Biceps Arm Curl", "Biceps Dubbele arm", "Biceps Dubbele arm - Curlbar", "Biceps Dubbele arm - Rechte stang", "Biceps Enkele arm met dumbbells", "Biceps SuperSet 12x... naar beneden", "Biceps incline dumbells", "Borst liggend lost per arm", "Seated Legcurl", "Triceps", "Triceps Dip", "Triceps press", "Triceps rope two hands", "Triceps touw 2 handen"], "Schouders": ["Back Row/Rear Deltoid", "Schouder boven/nek", "Schouder recht los per arm", "Schouder schuin kabel 3x7", "Shoulder press", "Shoulder schuin kabel 3x7", "Shoulder straight dumbbels"]};
+    const DEFAULT_SCHEMA_MAP = {"Benen": ["Hack Squat", "Legextention", "Legpress", "Seated Legcurl"], "Rug": ["Back Chinup close grip", "Back Chinup wide grip", "Back Extension", "Back Pull Down 1 (hoog)", "Back Pull Down 2", "Back Seated Row", "Rug Back Extension", "Rug Dipchin", "Rug Dipchin Breed", "Rug Dipchin Smal", "Rug Pull Down 1 (hoog)", "Rug Pull Down 2", "Rug Row/Rear Deltoid"], "Borst": ["Benchpress", "Borst Bench Press schuin", "Borst Bench press", "Borst Fly", "Borst chest press", "Borst liggend los per arm", "Borst liggend lost per arm", "Borst schuin liggen los per arm", "Chest Bench Press Incline", "Chest Bench press", "Chest Bench press Mike Macenko's", "Chest Benchpress dumbbels", "Chest Benchpress incline dumbbels", "Chest Fly", "Chest press"], "Buik": ["Buik", "Buik / Abdominal", "Buik / Torso rotation"], "Armen": ["Biceps Arm Curl", "Biceps Dubbele arm", "Biceps Dubbele arm - Curlbar", "Biceps Dubbele arm - Rechte stang", "Biceps Enkele arm met dumbbells", "Biceps SuperSet 12x... naar beneden", "Biceps incline dumbells", "Triceps", "Triceps Dip", "Triceps press", "Triceps rope two hands", "Triceps touw 2 handen"], "Schouders": ["Back Row/Rear Deltoid", "Schouder boven/nek", "Schouder recht los per arm", "Schouder schuin kabel 3x7", "Shoulder press", "Shoulder schuin kabel 3x7", "Shoulder straight dumbbels"]};
     let SEED_ENTRIES = [];;
 
     function getInitialTheme() {
@@ -1073,7 +1064,7 @@
         }
         const base = raw ? JSON.parse(raw) : SEED_ENTRIES;
         const arr = Array.isArray(base) && base.length ? base : [...SEED_ENTRIES];
-        return arr.map(e => ({ ...e, schema: normalizeSchema(e.schema, e.exercise), unit: inferUnit(e), note: e.note || '', partials: inferPartials(e) }));
+        return arr.map(e => ({ ...e, source: e.source || (String(e.id || '').startsWith('csv-') ? 'seed' : 'live'), schema: normalizeSchema(e.schema, e.exercise), unit: inferUnit(e), note: e.note || '', partials: inferPartials(e) }));
       } catch { return SEED_ENTRIES.map(e => ({ ...e, partials: inferPartials(e) })); }
     }
 
@@ -1224,7 +1215,12 @@
           }
         }
       } catch {}
-      const todayEntries = entries.filter(e => e.date === today && !hiddenTodayIds.has(e.id));
+      const showSeedToday = localStorage.getItem('lex_fitness_show_seed_today_v29') === '1';
+      const todayEntries = entries.filter(e =>
+        e.date === today &&
+        !hiddenTodayIds.has(e.id) &&
+        (showSeedToday || e.source !== 'seed')
+      );
       const vol = todayEntries.reduce((s, e) => s + weightInKg(e) * effectiveReps(e.reps, e.partials), 0);
       const topE1 = todayEntries.reduce((m, e) => Math.max(m, epley(weightInKg(e), e.reps, e.partials)), 0);
       const todaySetIds = new Set(todayEntries.map(e => e.id));
@@ -1357,6 +1353,9 @@
         deltaEl.textContent = '-';
         sessEl.textContent = '0 sessies';
         lastSetEl.textContent = 'Laatste set: -';
+        document.getElementById('chartRange').textContent = '-';
+        const tapInfoEmpty = document.getElementById('chartTapInfo');
+        if (tapInfoEmpty) tapInfoEmpty.textContent = 'Geen sessiedata voor deze oefening';
         document.getElementById('trendChart').innerHTML =
           `<text x="320" y="115" text-anchor="middle" fill="#94a3b8" font-size="14">Geen sessies beschikbaar</text>`;
         return;
@@ -1439,10 +1438,10 @@
       const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + h).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + h).toFixed(1)} Z`;
 
       const bestCoord = coords.reduce((best, c) => (c.val > best.val ? c : best), coords[0]);
-      const dots = coords.map(c => {
+      const dots = coords.map((c, idx) => {
         const isBest = c.date === bestCoord.date && c.val === bestCoord.val;
         return `
-          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isBest ? 6 : 4.2}" fill="${isBest ? '#facc15' : '#38bdf8'}" stroke="#0b1020" stroke-width="1.5">
+          <circle class="chart-pt" data-idx="${idx}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isBest ? 7 : 5.5}" fill="${isBest ? '#facc15' : '#38bdf8'}" stroke="#0b1020" stroke-width="1.5" style="cursor:pointer;">
             <title>${fmtDateNL(c.date)}: ${c.val} kg e1RM${isBest ? ' (PR)' : ''}</title>
           </circle>
         `;
@@ -1468,6 +1467,18 @@
         ${dots}
         ${xLabels}
       `;
+      const tapInfo = document.getElementById('chartTapInfo');
+      if (tapInfo) {
+        const lastPt = pts[pts.length - 1];
+        tapInfo.innerHTML = `Laatste sessie (${fmtDateNL(lastPt.date)}): <strong>${lastPt.val} kg e1RM</strong> · PR: <strong>${bestCoord.val} kg</strong> (${fmtDateNL(bestCoord.date)})`;
+      }
+      svg.querySelectorAll('.chart-pt').forEach(el => {
+        el.addEventListener('click', () => {
+          const pt = pts[Number(el.dataset.idx)];
+          if (!pt || !tapInfo) return;
+          tapInfo.innerHTML = `Geselecteerd (${fmtDateNL(pt.date)}): <strong>${pt.val} kg e1RM</strong>`;
+        });
+      });
     }
 
     window.deleteEntry = function(id) {
@@ -1488,9 +1499,17 @@
     });
 
     document.getElementById('btnShowHiddenToday')?.addEventListener('click', () => {
-      try { localStorage.removeItem(SESSION_HIDE_KEY); } catch {}
+      try {
+        localStorage.removeItem(SESSION_HIDE_KEY);
+        localStorage.setItem('lex_fitness_show_seed_today_v29', '1');
+      } catch {}
       render();
-      showToast('Verborgen Vandaag-sets weer zichtbaar');
+      showToast('Alle Vandaag-sets (incl. seed) weer zichtbaar');
+    });
+
+    document.getElementById('btnReloadSeed')?.addEventListener('click', async () => {
+      try { localStorage.removeItem('lex_fitness_show_seed_today_v29'); } catch {}
+      await loadExternalSeedIfNeeded(true);
     });
 
     const dateInput = document.getElementById('date');
@@ -1566,7 +1585,7 @@
       if (!exercise) { showToast('Kies eerst een oefening'); return; }
       if (Number.isNaN(weight) || Number.isNaN(reps) || (reps + partials) <= 0) { showToast('Vul gewicht en reps (of partials) in'); return; }
       const nextSet = entries.filter(x => x.date === date && x.exercise === exercise).length + 1;
-      entries.push({ id: crypto.randomUUID(), date, createdAt: Date.now(), schema: activeSchema, exercise, set: nextSet, weight, unit, reps, partials, note, rpe });
+      entries.push({ id: crypto.randomUUID(), date, createdAt: Date.now(), source: 'live', schema: activeSchema, exercise, set: nextSet, weight, unit, reps, partials, note, rpe });
       document.getElementById('partials').value = '';
       render(exercise);
       if (document.getElementById('autoStartTimer')?.checked && timerState !== 'running') {
@@ -1730,7 +1749,7 @@
           if (seen.has(key)) { skippedDupes++; continue; }
           seen.add(key);
 
-          entries.push({ id: crypto.randomUUID(), date: dateVal, createdAt: Date.now() + added, schema, exercise, set, weight, unit, reps, partials, note: rawNote, rpe });
+          entries.push({ id: crypto.randomUUID(), date: dateVal, createdAt: Date.now() + added, source: 'import', schema, exercise, set, weight, unit, reps, partials, note: rawNote, rpe });
           schemaMap[schema] = schemaMap[schema] || [];
           if (!schemaMap[schema].includes(exercise)) schemaMap[schema].push(exercise);
           added++;
@@ -1854,7 +1873,7 @@
       try {
         const hasLocal = !force && !!localStorage.getItem(STORAGE_KEY);
         if (hasLocal) return;
-        const res = await fetch('./seed-data.json?v=28', { cache: 'no-cache' });
+        const res = await fetch('./seed-data.json?v=29', { cache: 'no-cache' });
         if (!res.ok) return;
         const data = await res.json();
         if (Array.isArray(data) && data.length) {
@@ -1884,7 +1903,7 @@
             if (!nw) return;
             nw.addEventListener('statechange', () => {
               if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-                showToast('Nieuwe versie klaar — herlaad voor v28');
+                showToast('Nieuwe versie klaar — herlaad voor v29');
               }
             });
           });
