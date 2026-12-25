@@ -1,0 +1,1853 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=27" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=27" />
+  <title>Fitness Log v27</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a2f;
+      --surface-2: #192440;
+      --dropdown-bg: #16223d;
+      --header-bg: rgba(11, 16, 32, 0.92);
+      --nav-bg: rgba(11, 16, 32, 0.95);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #f43f5e;
+      --danger-text: #fda4af;
+      --toast-bg: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --radius: 14px;
+      color-scheme: dark;
+    }
+    html[data-theme="light"] {
+      --bg: #d4d0c7;
+      --surface: #dcd8cf;
+      --surface-2: #cfc9be;
+      --dropdown-bg: #c7d0d6;
+      --header-bg: rgba(212, 208, 199, 0.95);
+      --nav-bg: rgba(212, 208, 199, 0.97);
+      --text: #252b33;
+      --muted: #5b626c;
+      --accent: #2b6782;
+      --accent-2: #377357;
+      --danger: #9e3b4b;
+      --danger-text: #852f3d;
+      --toast-bg: #252b33;
+      --border: rgba(37, 43, 51, 0.16);
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; overflow-x: hidden; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: url('./icon-512.png?v=27') center 45% / min(78vw, 420px) no-repeat;
+      opacity: 0.055;
+      pointer-events: none;
+      z-index: 0;
+      filter: grayscale(15%);
+    }
+    html[data-theme="light"] body::before {
+      opacity: 0.045;
+    }
+    header, main {
+      position: relative;
+      z-index: 1;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .header-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    h1 { margin: 0; font-size: 1.05rem; }
+    .sub { font-size: 0.78rem; color: var(--muted); }
+    main {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 16px;
+    }
+    .layout-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .layout-main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      min-width: 0;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 0.98rem; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
+    input, select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 12px;
+      width: 100%;
+      min-width: 0;
+    }
+    .date-field-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      border-radius: 10px;
+    }
+    input[type="date"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 10px 12px;
+      -webkit-appearance: none;
+      appearance: none;
+      text-align: left;
+    }
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
+      min-width: 0;
+    }
+    select.dropdown-accent {
+      border-color: rgba(56, 189, 248, 0.5);
+      background-color: var(--dropdown-bg);
+    }
+    input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .form-stack { display: grid; gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 560px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      header { padding: calc(8px + env(safe-area-inset-top)) 12px 8px; gap: 8px; }
+      header .actions { gap: 6px; width: 100%; }
+      header .actions button, header .actions label {
+        padding: 7px 10px !important;
+        font-size: 0.78rem;
+      }
+    }
+    .inline-add {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .schema-manage-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 640px) {
+      .schema-manage-bar { grid-template-columns: 1fr; }
+    }
+    button { cursor: pointer; font-weight: 600; width: auto; white-space: nowrap; }
+    .btn-primary { background: var(--accent); color: #051326; border: none; }
+    .btn-success { background: var(--accent-2); color: #052010; border: none; }
+    .btn-danger { background: rgba(244, 63, 94, 0.16); color: var(--danger-text); border-color: rgba(244, 63, 94, 0.35); }
+    .btn-ghost { background: transparent; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .side-stack { display: grid; gap: 16px; min-width: 0; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .stat { background: var(--surface-2); border-radius: 12px; padding: 12px; min-width: 0; }
+    .stat .val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    .stat .lbl { font-size: 0.74rem; color: var(--muted); }
+    .timer-display {
+      font-variant-numeric: tabular-nums;
+      font-size: 2.2rem;
+      font-weight: 800;
+      text-align: center;
+      padding: 6px 0 10px;
+    }
+    .timer-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .timer-presets button { width: 100%; padding: 9px 6px; }
+    .schema-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      width: auto;
+    }
+    .pill.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: var(--accent);
+    }
+    .ex-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .ex-chip {
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+      width: auto;
+    }
+    .ex-chip.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .partial-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.16);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    html[data-theme="light"] .partial-badge {
+      background: rgba(180, 83, 9, 0.14);
+      color: #92400e;
+      border-color: rgba(180, 83, 9, 0.32);
+    }
+    .pr-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .pr-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 680px) {
+      .pr-grid { grid-template-columns: 1fr; }
+    }
+    .pr-card {
+      position: relative;
+      background: linear-gradient(155deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      overflow: hidden;
+    }
+    .pr-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: var(--accent);
+      opacity: 0.7;
+    }
+    .pr-card.gold::before { background: linear-gradient(90deg, #f59e0b, #fde047); opacity: 1; }
+    .pr-card.green::before { background: linear-gradient(90deg, #10b981, #38bdf8); opacity: 1; }
+    .pr-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .pr-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .pr-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .pr-delta {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(34, 197, 94, 0.14);
+      color: #4ade80;
+    }
+    html[data-theme="light"] .pr-delta {
+      background: rgba(22, 163, 74, 0.12);
+      color: #15803d;
+    }
+    .chart-wrap {
+      position: relative;
+      background: linear-gradient(180deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px 8px;
+    }
+    .chart-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    svg { width: 100%; height: 225px; display: block; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .ghost-hint {
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ghost-hint strong { color: var(--text); font-weight: 600; }
+    .unit-badge {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .note-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.69rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .quick-note-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .quick-note-chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      width: auto;
+    }
+    .quick-note-chip:hover { color: var(--text); border-color: var(--accent); }
+    .timer-card {
+      position: relative;
+      overflow: hidden;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .timer-card .timer-progress-track {
+      position: relative;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+      margin: 0 0 12px;
+    }
+    .timer-card .timer-progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      transition: width 0.25s linear, background-color 0.25s ease;
+    }
+    .timer-status {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .timer-card.is-running {
+      background: linear-gradient(160deg, rgba(34, 197, 94, 0.16), var(--surface) 72%);
+      border-color: rgba(34, 197, 94, 0.55);
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.15);
+    }
+    .timer-card.is-running .timer-progress-fill { background: var(--accent-2); }
+    .timer-card.is-running .timer-status {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #4ade80;
+    }
+    .timer-card.is-paused {
+      background: linear-gradient(160deg, rgba(245, 158, 11, 0.18), var(--surface) 72%);
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.15);
+    }
+    .timer-card.is-paused .timer-progress-fill { background: #f59e0b; }
+    .timer-card.is-paused .timer-status {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fbbf24;
+    }
+    .timer-card.is-done {
+      background: linear-gradient(160deg, rgba(56, 189, 248, 0.22), var(--surface) 72%);
+      border-color: rgba(56, 189, 248, 0.65);
+    }
+    html[data-theme="light"] .timer-card.is-running {
+      background: linear-gradient(160deg, rgba(22, 163, 74, 0.16), var(--surface) 75%);
+      border-color: rgba(22, 163, 74, 0.45);
+    }
+    html[data-theme="light"] .timer-card.is-running .timer-status { color: #166534; }
+    html[data-theme="light"] .timer-card.is-paused {
+      background: linear-gradient(160deg, rgba(217, 119, 6, 0.18), var(--surface) 75%);
+      border-color: rgba(217, 119, 6, 0.45);
+    }
+    html[data-theme="light"] .timer-card.is-paused .timer-status { color: #92400e; }
+    .today-card {
+      position: relative;
+      overflow: hidden;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .today-status {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .today-card.has-sets {
+      background: linear-gradient(155deg, rgba(2, 132, 199, 0.36), rgba(56, 189, 248, 0.16) 52%, var(--surface) 92%);
+      border-color: rgba(56, 189, 248, 0.85);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 10px 26px rgba(2, 132, 199, 0.22);
+    }
+    .today-card.has-sets .stat {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+    .today-card.has-sets .today-status {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: rgba(56, 189, 248, 0.75);
+      color: #e0f2fe;
+    }
+    html[data-theme="light"] .today-card.has-sets {
+      background: linear-gradient(155deg, rgba(43, 103, 130, 0.34), rgba(43, 103, 130, 0.14) 55%, var(--surface) 95%);
+      border-color: rgba(43, 103, 130, 0.75);
+      box-shadow: 0 0 0 1px rgba(43, 103, 130, 0.25), 0 8px 20px rgba(43, 103, 130, 0.16);
+    }
+    html[data-theme="light"] .today-card.has-sets .today-status {
+      background: rgba(43, 103, 130, 0.24);
+      border-color: rgba(43, 103, 130, 0.65);
+      color: #163b4c;
+    }
+    .today-card.has-sets.milestone {
+      background: linear-gradient(160deg, rgba(34, 197, 94, 0.16), var(--surface) 74%);
+      border-color: rgba(34, 197, 94, 0.52);
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.14);
+    }
+    .today-card.has-sets.milestone .today-status {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #4ade80;
+    }
+    html[data-theme="light"] .today-card.has-sets.milestone .today-status {
+      color: #166534;
+    }
+    .today-meta {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .today-schemas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .today-schema-chip {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--toast-bg);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+    .hidden { display: none; }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+    .nav-btn { background: transparent; border: none; color: var(--muted); font-size: 0.84rem; padding: 8px 18px; }
+    .nav-btn.active { color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-brand">
+      <img src="./icon-192.png?v=27" alt="Fitness Log logo" class="header-logo" />
+      <div>
+        <h1>Fitness Log v27</h1>
+        <div class="sub" id="statusText">Schema’s gekoppeld aan oefeningen</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn-ghost" id="btnTheme" aria-label="Wissel tussen light en dark mode">Light mode</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-log" class="layout-main">
+      <div class="card">
+        <h2>Set loggen</h2>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
+          <div style="min-width:170px;">
+            <label for="schemaSelect">Groep / menu</label>
+            <select id="schemaSelect" class="dropdown-accent" aria-label="Actieve groep">
+              <option value="Benen">Benen</option>
+              <option value="Rug">Rug</option>
+              <option value="Borst">Borst</option>
+              <option value="Buik">Buik</option>
+              <option value="Armen">Armen</option>
+              <option value="Schouders">Schouders</option>
+            </select>
+          </div>
+          <div style="flex:1 1 260px; min-width:0;">
+            <label>Snelkiezen</label>
+            <div class="schema-pills" id="schemaPills" style="margin-bottom:0;"></div>
+          </div>
+        </div>
+        <form id="logForm" class="form-stack" novalidate>
+          <div>
+            <label for="date">Datum</label>
+            <div class="date-field-wrap">
+              <input type="date" id="date" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="exerciseSelect">Oefening in schema (<span id="exerciseCount">0</span>)</label>
+            <select id="exerciseSelect" class="dropdown-accent" required>
+              <option value="Back Extension">Back Extension</option>
+          <option value="Biceps Arm Curl">Biceps Arm Curl</option>
+          <option value="Biceps Dubbele arm - Curlbar">Biceps Dubbele arm - Curlbar</option>
+          <option value="Legpress">Legpress</option>
+          <option value="Rug Back Extension">Rug Back Extension</option>
+            </select>
+            <div class="ghost-hint" id="ghostHint">
+              <span id="ghostText">Vorige keer: -</span>
+              <button type="button" class="btn-ghost" id="btnUseLastSet" style="padding:3px 8px; font-size:0.72rem;">Vul laatste set</button>
+            </div>
+            <div class="ex-chips" id="exerciseChips"></div>
+
+            <div class="inline-add">
+              <input type="text" id="newExercise" placeholder="Nieuwe oefening toevoegen aan deze groep..." />
+              <button type="button" class="btn-ghost" id="btnAddExercise">+ Toevoegen</button>
+            </div>
+
+            <div class="schema-manage-bar">
+              <select id="moveTargetSchema" aria-label="Doelgroep voor verplaatsen">
+                <option value="Benen">Benen</option>
+                <option value="Rug">Rug</option>
+                <option value="Borst">Borst</option>
+                <option value="Buik">Buik</option>
+                <option value="Armen">Armen</option>
+                <option value="Schouders">Schouders</option>
+              </select>
+              <button type="button" class="btn-ghost" id="btnMoveExercise">Verplaats</button>
+              <button type="button" class="btn-danger" id="btnRemoveExercise">Verwijder uit groep</button>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label for="weight">Gewicht</label>
+              <input type="number" id="weight" step="0.5" min="0" placeholder="40" required />
+            </div>
+            <div>
+              <label for="unit">Eenheid</label>
+              <select id="unit" class="dropdown-accent" aria-label="Gewichtseenheid">
+                <option value="kg">kg</option>
+                <option value="lbs">lbs</option>
+              </select>
+            </div>
+            <div>
+              <label for="rpe">RPE (opt.)</label>
+              <input type="number" id="rpe" step="0.5" min="5" max="10" placeholder="8.5" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label for="reps">Volledige reps</label>
+              <input type="number" id="reps" min="0" placeholder="8" required />
+            </div>
+            <div>
+              <label for="partials">Partials / halve reps (opt.)</label>
+              <input type="number" id="partials" min="0" step="1" placeholder="2" />
+            </div>
+          </div>
+          <div>
+            <label for="note">Notitie (opt.)</label>
+            <input type="text" id="note" maxlength="80" placeholder="bijv. Single, Double, Maschine of X2" />
+            <div class="quick-note-chips" id="quickNoteChips">
+              <button type="button" class="quick-note-chip" data-note="Single">Single</button>
+              <button type="button" class="quick-note-chip" data-note="Double">Double</button>
+              <button type="button" class="quick-note-chip" data-note="Maschine">Maschine</button>
+              <button type="button" class="quick-note-chip" data-note="X2">X2</button>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Set opslaan</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="side-stack">
+        <div class="card timer-card" id="timerCard" data-state="idle">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <h2 style="margin:0;">Rusttimer</h2>
+            <span class="timer-status" id="timerStatus">Klaar</span>
+          </div>
+          <div class="timer-progress-track" aria-hidden="true">
+            <div class="timer-progress-fill" id="timerProgress"></div>
+          </div>
+          <div class="timer-display" id="timerDisplay">01:30</div>
+          <div class="timer-presets">
+            <button type="button" class="btn-ghost" data-sec="60">60s</button>
+            <button type="button" class="btn-ghost" data-sec="90">90s</button>
+            <button type="button" class="btn-ghost" data-sec="120">120s</button>
+            <button type="button" class="btn-ghost" data-sec="180">180s</button>
+          </div>
+          <div class="actions" style="justify-content:center;">
+            <button type="button" class="btn-success" id="timerToggle">Start</button>
+            <button type="button" class="btn-ghost" id="timerReset">Reset</button>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; justify-content:center; margin:10px 0 0; font-size:0.78rem; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="autoStartTimer" style="width:auto; min-height:0; padding:0;" checked />
+            Auto-start rusttimer na opslaan
+          </label>
+        </div>
+
+        <div class="card today-card" id="todayCard" data-state="empty">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <h2 style="margin:0;">Vandaag</h2>
+            <span class="today-status" id="todayStatus">Nog geen sets</span>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="lbl">Sets</div><div class="val" id="statSets">0</div></div>
+            <div class="stat"><div class="lbl">Volume</div><div class="val" id="statVol">0 kg</div></div>
+            <div class="stat"><div class="lbl">Top e1RM</div><div class="val" id="statE1rm">0 kg</div></div>
+          </div>
+          <div class="today-meta">
+            <span id="todayExercises">0 oefeningen</span>
+            <div class="today-schemas" id="todaySchemas"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="grid-column: 1 / -1;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+          <h2 style="margin:0;">Sets van vandaag</h2>
+          <span class="muted" id="todaySetsMeta">0 sets gelogd</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Schema</th>
+                <th>Oefening</th>
+                <th>Set</th>
+                <th>kg × reps</th>
+                <th>e1RM</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="todayBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-analytics" class="card hidden">
+      <div class="pr-header">
+        <div>
+          <h2 style="margin:0;">Personal Records & Progressie</h2>
+          <div class="muted" id="prExerciseMeta">Selecteer een oefening om PR’s en trend te bekijken</div>
+        </div>
+        <div style="min-width:240px; flex:0 1 340px;">
+          <label for="filterExercise">Oefening</label>
+          <select id="filterExercise" class="dropdown-accent">
+          <option value="Back Chinup close grip">Back Chinup close grip</option>
+          <option value="Back Extension">Back Extension</option>
+          <option value="Back Pull Down 1 (hoog)">Back Pull Down 1 (hoog)</option>
+          <option value="Back Pull Down 2">Back Pull Down 2</option>
+          <option value="Back Seated Row">Back Seated Row</option>
+          <option value="Biceps Arm Curl">Biceps Arm Curl</option>
+          <option value="Biceps Dubbele arm - Curlbar">Biceps Dubbele arm - Curlbar</option>
+          <option value="Biceps Dubbele arm - Rechte stang">Biceps Dubbele arm - Rechte stang</option>
+          <option value="Borst Bench press">Borst Bench press</option>
+          <option value="Borst Fly">Borst Fly</option>
+          <option value="Borst liggend los per arm">Borst liggend los per arm</option>
+          <option value="Borst schuin liggen los per arm">Borst schuin liggen los per arm</option>
+          <option value="Buik">Buik</option>
+          <option value="Buik / Abdominal">Buik / Abdominal</option>
+          <option value="Chest Bench Press Incline">Chest Bench Press Incline</option>
+          <option value="Chest Bench press">Chest Bench press</option>
+          <option value="Chest Benchpress dumbbels">Chest Benchpress dumbbels</option>
+          <option value="Chest Benchpress incline dumbbels">Chest Benchpress incline dumbbels</option>
+          <option value="Chest Fly">Chest Fly</option>
+          <option value="Hack Squat">Hack Squat</option>
+          <option value="Legextention">Legextention</option>
+          <option value="Legpress">Legpress</option>
+          <option value="Rug Back Extension">Rug Back Extension</option>
+          <option value="Rug Dipchin Breed">Rug Dipchin Breed</option>
+          <option value="Rug Dipchin Smal">Rug Dipchin Smal</option>
+          <option value="Rug Pull Down 1 (hoog)">Rug Pull Down 1 (hoog)</option>
+          <option value="Rug Row/Rear Deltoid">Rug Row/Rear Deltoid</option>
+          <option value="Shoulder press">Shoulder press</option>
+          <option value="Shoulder schuin kabel 3x7">Shoulder schuin kabel 3x7</option>
+          <option value="Triceps">Triceps</option>
+          <option value="Triceps press">Triceps press</option>
+          <option value="Triceps rope two hands">Triceps rope two hands</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pr-grid">
+        <div class="pr-card gold">
+          <div class="pr-top">
+            <span>Max Gewicht PR</span>
+            <span class="badge">KG</span>
+          </div>
+          <div class="pr-val" id="prWeight">-</div>
+          <div class="pr-sub" id="prWeightDate">Geen data</div>
+        </div>
+        <div class="pr-card green">
+          <div class="pr-top">
+            <span>Beste e1RM PR</span>
+            <span class="pr-delta" id="prDelta">-</span>
+          </div>
+          <div class="pr-val" id="prE1rm">-</div>
+          <div class="pr-sub" id="prE1rmDate">Epley schatting</div>
+        </div>
+        <div class="pr-card">
+          <div class="pr-top">
+            <span>Gelogde Sets</span>
+            <span class="badge" id="prSessions">0 sessies</span>
+          </div>
+          <div class="pr-val" id="prCount">0</div>
+          <div class="pr-sub" id="prLastSet">Laatste set: -</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <div class="chart-meta">
+          <span id="chartTitle">e1RM-ontwikkeling per sessie</span>
+          <span id="chartRange" class="muted">-</span>
+        </div>
+        <svg id="trendChart" viewBox="0 0 640 225" preserveAspectRatio="none"></svg>
+      </div>
+      <p class="muted" id="chartCaption" style="margin-top:8px;">Hover of tik op een punt voor de sessiewaarde. Geschatte 1RM via Epley.</p>
+    </section>
+
+    <section id="tab-history" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;">Geschiedenis</h2>
+          <div class="muted" id="historyMeta">Alle eerdere sets en sessies</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="historySearch" placeholder="Zoek oefening of notitie..." style="width:200px;" />
+          <select id="tableSchemaFilter" style="width:auto; min-width:150px;">
+            <option value="ALL">Alle groepen</option>
+            <option value="Benen">Benen</option>
+            <option value="Rug">Rug</option>
+            <option value="Borst">Borst</option>
+            <option value="Buik">Buik</option>
+            <option value="Armen">Armen</option>
+            <option value="Schouders">Schouders</option>
+          </select>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Datum</th>
+              <th>Schema</th>
+              <th>Oefening</th>
+              <th>Set</th>
+              <th>kg × reps</th>
+              <th>e1RM</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="recentBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-data" class="card hidden">
+      <h2 style="margin-top:0;">Data & Beheer</h2>
+      <p class="muted" style="margin-top:0;">Je trainingsdata wordt lokaal opgeslagen in je browser. Maak regelmatig een CSV-back-up voordat je grote updates doet.</p>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card" style="background:var(--surface-2);">
+          <h3 style="margin:0 0 6px; font-size:0.95rem;">Exporteren</h3>
+          <p class="muted" style="margin:0 0 12px;">Download al je sets inclusief schema, eenheid, partials, notitie en RPE als CSV-bestand.</p>
+          <button type="button" class="btn-primary" id="btnExport">Export CSV</button>
+        </div>
+        <div class="card" style="background:var(--surface-2);">
+          <h3 style="margin:0 0 6px; font-size:0.95rem;">Importeren</h3>
+          <p class="muted" style="margin:0 0 12px;">Importeer één of meerdere CSV-bestanden. Dubbele sets worden automatisch overgeslagen.</p>
+          <label class="btn-ghost" style="display:inline-block; padding:10px 14px; border:1px solid var(--border); border-radius:10px; cursor:pointer; margin:0; font-weight:600; text-align:center;">
+            Import CSV
+            <input type="file" id="csvInput" accept=".csv,text/csv" multiple class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card" style="background:var(--surface-2); margin-top:14px;">
+        <h3 style="margin:0 0 6px; font-size:0.95rem;">Basisgegevens herstellen</h3>
+        <p class="muted" style="margin:0 0 12px;">Zet het logboek terug naar de ingebouwde CSV-basis. Lokaal toegevoegde sets worden hiermee gewist.</p>
+        <button type="button" class="btn-danger" id="btnResetSeed">Herstel CSV-basis</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <nav class="bottom-nav" style="gap:4px;">
+    <button class="nav-btn active" data-tab="tab-log" style="padding:8px 10px;">Logboek</button>
+    <button class="nav-btn" data-tab="tab-history" style="padding:8px 10px;">Geschiedenis</button>
+    <button class="nav-btn" data-tab="tab-analytics" style="padding:8px 10px;">PR’s</button>
+    <button class="nav-btn" data-tab="tab-data" style="padding:8px 10px;">Data</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'lex_fitness_pwa_v22';
+    const SCHEMA_MAP_KEY = 'lex_fitness_schema_map_v22';
+    const THEME_KEY = 'lex_fitness_theme_v22';
+    const AUTO_TIMER_KEY = 'lex_fitness_auto_timer_v22';
+    const SCHEMAS = ['Benen', 'Rug', 'Borst', 'Buik', 'Armen', 'Schouders'];
+    const LEGACY_SCHEMA_MAP = {
+      Legday: 'Benen',
+      Chestday: 'Borst',
+      Backday: 'Rug',
+      Shoulderday: 'Schouders',
+      Benen: 'Benen',
+      Rug: 'Rug',
+      Borst: 'Borst',
+      Buik: 'Buik',
+      Armen: 'Armen',
+      Schouders: 'Schouders'
+    };
+
+    const DEFAULT_SCHEMA_MAP = {"Benen": ["Hack Squat", "Legextention", "Legpress"], "Rug": ["Back Chinup close grip", "Back Chinup wide grip", "Back Extension", "Back Pull Down 1 (hoog)", "Back Pull Down 2", "Back Seated Row", "Rug Back Extension", "Rug Dipchin", "Rug Dipchin Breed", "Rug Dipchin Smal", "Rug Pull Down 1 (hoog)", "Rug Pull Down 2", "Rug Row/Rear Deltoid"], "Borst": ["Benchpress", "Borst Bench Press schuin", "Borst Bench press", "Borst Fly", "Borst chest press", "Borst liggend los per arm", "Borst schuin liggen los per arm", "Chest Bench Press Incline", "Chest Bench press", "Chest Bench press Mike Macenko's", "Chest Benchpress dumbbels", "Chest Benchpress incline dumbbels", "Chest Fly", "Chest press"], "Buik": ["Buik", "Buik / Abdominal", "Buik / Torso rotation"], "Armen": ["Biceps Arm Curl", "Biceps Dubbele arm", "Biceps Dubbele arm - Curlbar", "Biceps Dubbele arm - Rechte stang", "Biceps Enkele arm met dumbbells", "Biceps SuperSet 12x... naar beneden", "Biceps incline dumbells", "Borst liggend lost per arm", "Seated Legcurl", "Triceps", "Triceps Dip", "Triceps press", "Triceps rope two hands", "Triceps touw 2 handen"], "Schouders": ["Back Row/Rear Deltoid", "Schouder boven/nek", "Schouder recht los per arm", "Schouder schuin kabel 3x7", "Shoulder press", "Shoulder schuin kabel 3x7", "Shoulder straight dumbbels"]};
+    let SEED_ENTRIES = [];;
+
+    function getInitialTheme() {
+      try {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === 'light' || saved === 'dark') return saved;
+      } catch {}
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    function applyTheme(theme) {
+      const t = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      try { localStorage.setItem(THEME_KEY, t); } catch {}
+      const btn = document.getElementById('btnTheme');
+      if (btn) btn.textContent = t === 'dark' ? 'Light mode' : 'Dark mode';
+    }
+    applyTheme(getInitialTheme());
+
+    let schemaMap = loadSchemaMap();
+    let entries = loadEntries();
+    let activeSchema = SCHEMAS[0];
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function normalizeSchema(schema, exercise = '') {
+      if (SCHEMAS.includes(schema)) return schema;
+      if (exercise) {
+        const g = guessSchemaForExercise(exercise);
+        if (SCHEMAS.includes(g)) return g;
+      }
+      if (schema && LEGACY_SCHEMA_MAP[schema]) return LEGACY_SCHEMA_MAP[schema];
+      return SCHEMAS[0];
+    }
+
+    function loadSchemaMap() {
+      try {
+        let raw = localStorage.getItem(SCHEMA_MAP_KEY);
+        if (!raw) {
+          const legacy = localStorage.getItem('lex_fitness_schema_map_v21');
+          if (legacy) { raw = legacy; localStorage.setItem(SCHEMA_MAP_KEY, legacy); }
+        }
+        if (!raw) return structuredClone(DEFAULT_SCHEMA_MAP);
+        const parsed = JSON.parse(raw);
+        const hasNewGroups = SCHEMAS.every(k => Array.isArray(parsed[k]));
+        if (hasNewGroups) {
+          const out = {};
+          for (const k of SCHEMAS) out[k] = [...new Set(parsed[k])];
+          return out;
+        }
+        // Migrate old Legday/Chestday/Backday/Shoulderday map into Benen/Rug/Borst/Buik/Armen
+        const merged = structuredClone(DEFAULT_SCHEMA_MAP);
+        for (const list of Object.values(parsed)) {
+          if (!Array.isArray(list)) continue;
+          for (const ex of list) {
+            const target = guessSchemaForExercise(ex);
+            if (!merged[target].includes(ex)) merged[target].push(ex);
+          }
+        }
+        return merged;
+      } catch { return structuredClone(DEFAULT_SCHEMA_MAP); }
+    }
+
+    function saveSchemaMap() {
+      localStorage.setItem(SCHEMA_MAP_KEY, JSON.stringify(schemaMap));
+    }
+
+    function inferPartials(entry) {
+      if (typeof entry.partials === 'number' && !Number.isNaN(entry.partials)) return entry.partials;
+      const note = String(entry.note || '').toLowerCase();
+      if (note.includes('laatste twee halve')) return 2;
+      if (note.includes('laatste halve')) return 1;
+      return 0;
+    }
+    function loadEntries() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const legacy = localStorage.getItem('lex_fitness_pwa_v21');
+          if (legacy) { raw = legacy; localStorage.setItem(STORAGE_KEY, legacy); }
+        }
+        const base = raw ? JSON.parse(raw) : SEED_ENTRIES;
+        const arr = Array.isArray(base) && base.length ? base : [...SEED_ENTRIES];
+        return arr.map(e => ({ ...e, schema: normalizeSchema(e.schema, e.exercise), unit: inferUnit(e), note: e.note || '', partials: inferPartials(e) }));
+      } catch { return SEED_ENTRIES.map(e => ({ ...e, partials: inferPartials(e) })); }
+    }
+
+    function saveEntries() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    const LBS_TO_KG = 0.45359237;
+    function inferUnit(entry) {
+      if (entry && (entry.unit === 'lbs' || entry.unit === 'kg')) return entry.unit;
+      const note = String((entry && entry.note) || '').toLowerCase();
+      return /\blbs?\b/.test(note) ? 'lbs' : 'kg';
+    }
+    function weightInKg(entry) {
+      const w = Number(entry.weight) || 0;
+      return inferUnit(entry) === 'lbs' ? +(w * LBS_TO_KG).toFixed(1) : w;
+    }
+    function fmtWeight(entry) {
+      const u = inferUnit(entry);
+      const w = Number(entry.weight) || 0;
+      if (u === 'lbs') {
+        const kg = (w * LBS_TO_KG).toFixed(1);
+        return `${w} lbs <span class="unit-badge">≈ ${kg} kg</span>`;
+      }
+      return `${w} kg`;
+    }
+    const effectiveReps = (r, p = 0) => Math.max(0, (Number(r) || 0) + (Number(p) || 0) * 0.5);
+    const epley = (w, r, p = 0) => {
+      const er = effectiveReps(r, p);
+      return (w > 0 && er > 0 ? +(w * (1 + er / 30)).toFixed(1) : 0);
+    };
+    const fmtReps = (r, p = 0) => {
+      const pn = Number(p) || 0;
+      return pn > 0 ? `${r} + ${pn}p` : `${r}`;
+    };
+    const todayISO = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const fmtDateNL = iso => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+      return m ? `${m[3]}-${m[2]}-${m[1].slice(2)}` : (iso || '-');
+    };
+    const escapeHtml = str => String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+
+    function guessSchemaForExercise(exercise) {
+      const ex = String(exercise || '').trim();
+      if (!ex) return 'Benen';
+      for (const s of SCHEMAS) {
+        if ((DEFAULT_SCHEMA_MAP[s] || []).includes(ex)) return s;
+      }
+      const low = ex.toLowerCase();
+      if (/(buik|abdom|crunch|plank|\babs?\b)/.test(low)) return 'Buik';
+      if (/(shoulder|schouder|delt)/.test(low)) return 'Schouders';
+      if (/(bicep|tricep|curl|arm)/.test(low)) return 'Armen';
+      if (/(leg|squat|calf|glute|hamstring|hack|abductor|adductor|benen)/.test(low)) return 'Benen';
+      if (/(chest|borst|bench|fly|pec)/.test(low)) return 'Borst';
+      if (/(back|rug|row|pull|chin|lat|dip|extension)/.test(low)) return 'Rug';
+      return 'Benen';
+    }
+
+    function getAllExercises() {
+      return [...new Set(Object.values(schemaMap).flat())].sort((a, b) => a.localeCompare(b, 'nl'));
+    }
+
+    function renderPills() {
+      const wrap = document.getElementById('schemaPills');
+      wrap.innerHTML = SCHEMAS.map(s => {
+        const count = (schemaMap[s] || []).length;
+        const isActive = s === activeSchema;
+        return `<button type="button" class="pill ${isActive ? 'active' : ''}" aria-pressed="${isActive}" data-schema="${s}">${s} (${count})</button>`;
+      }).join('');
+    }
+
+    function renderExercisesForSchema(schema, preferredExercise = '') {
+      const list = (schemaMap[schema] || []).slice().sort((a, b) => a.localeCompare(b, 'nl'));
+      const sel = document.getElementById('exerciseSelect');
+      const chips = document.getElementById('exerciseChips');
+      const target = preferredExercise || sel.value;
+
+      sel.innerHTML = list.length
+        ? list.map(ex => `<option value="${escapeHtml(ex)}">${escapeHtml(ex)}</option>`).join('')
+        : `<option value="">Geen oefeningen in dit schema</option>`;
+      const selectedEx = (target && list.includes(target)) ? target : (list[0] || '');
+      if (selectedEx) sel.value = selectedEx;
+      document.getElementById('exerciseCount').textContent = list.length;
+
+      chips.innerHTML = list.map(ex => `
+        <button type="button" class="ex-chip ${ex === selectedEx ? 'active' : ''}" data-ex="${escapeHtml(ex)}">${escapeHtml(ex)}</button>
+      `).join('');
+      chips.querySelectorAll('.ex-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sel.value = btn.dataset.ex;
+          render(btn.dataset.ex);
+        });
+      });
+    }
+
+    function renderGhostHint(exercise) {
+      const ghostEl = document.getElementById('ghostText');
+      const btn = document.getElementById('btnUseLastSet');
+      if (!exercise) {
+        ghostEl.textContent = 'Vorige keer: -';
+        btn.disabled = true;
+        return;
+      }
+      const exEntries = entries
+        .filter(e => e.exercise === exercise)
+        .sort((a, b) => a.date.localeCompare(b.date) || ((a.createdAt || 0) - (b.createdAt || 0)) || (a.set - b.set));
+      if (!exEntries.length) {
+        ghostEl.textContent = 'Vorige keer: nog geen sets';
+        btn.disabled = true;
+        return;
+      }
+      const lastDate = exEntries[exEntries.length - 1].date;
+      const lastSession = exEntries.filter(e => e.date === lastDate).slice(-3);
+      const summary = lastSession.map(e => {
+        const u = inferUnit(e) === 'lbs' ? 'lbs' : 'kg';
+        const notePart = e.note ? ` (${e.note})` : '';
+        return `${e.weight}${u}×${fmtReps(e.reps, e.partials)}${notePart}`;
+      }).join(', ');
+      ghostEl.innerHTML = `Vorige keer (${fmtDateNL(lastDate)}): <strong>${escapeHtml(summary)}</strong>`;
+      btn.disabled = false;
+      btn.dataset.entryId = lastSession[lastSession.length - 1].id;
+    }
+
+    function render(preferredExercise = '') {
+      saveEntries();
+      saveSchemaMap();
+
+      renderPills();
+      const schemaSel = document.getElementById('schemaSelect');
+      if (schemaSel && schemaSel.value !== activeSchema) schemaSel.value = activeSchema;
+      renderExercisesForSchema(activeSchema, preferredExercise);
+      renderGhostHint(document.getElementById('exerciseSelect').value);
+
+      const moveSel = document.getElementById('moveTargetSchema');
+      moveSel.innerHTML = SCHEMAS.filter(s => s !== activeSchema).map(s => `<option value="${s}">Naar ${s}</option>`).join('');
+
+      const today = todayISO();
+      const todayEntries = entries.filter(e => e.date === today);
+      const vol = todayEntries.reduce((s, e) => s + weightInKg(e) * effectiveReps(e.reps, e.partials), 0);
+      const topE1 = todayEntries.reduce((m, e) => Math.max(m, epley(weightInKg(e), e.reps, e.partials)), 0);
+      const todaySetIds = new Set(todayEntries.map(e => e.id));
+      const priorEntries = entries.filter(e => !todaySetIds.has(e.id));
+      let todayPrCount = 0;
+      for (const te of todayEntries) {
+        const priorForEx = priorEntries.filter(p => p.exercise === te.exercise);
+        if (!priorForEx.length) continue;
+        const bestPriorE1 = priorForEx.reduce((m, p) => Math.max(m, epley(weightInKg(p), p.reps, p.partials)), 0);
+        if (epley(weightInKg(te), te.reps, te.partials) > bestPriorE1) todayPrCount++;
+      }
+      document.getElementById('statSets').textContent = todayEntries.length;
+      document.getElementById('statVol').textContent = `${Math.round(vol)} kg`;
+      document.getElementById('statE1rm').textContent = `${topE1} kg`;
+
+      const todayCard = document.getElementById('todayCard');
+      const todayStatus = document.getElementById('todayStatus');
+      const todayExEl = document.getElementById('todayExercises');
+      const todaySchemasEl = document.getElementById('todaySchemas');
+      const setCount = todayEntries.length;
+      const uniqueEx = new Set(todayEntries.map(e => e.exercise)).size;
+      const schemaCounts = new Map();
+      for (const e of todayEntries) {
+        const sc = e.schema || 'Benen';
+        schemaCounts.set(sc, (schemaCounts.get(sc) || 0) + 1);
+      }
+
+      todayCard.classList.toggle('has-sets', setCount > 0);
+      todayCard.classList.toggle('milestone', setCount >= 12);
+      if (setCount === 0) {
+        todayCard.dataset.state = 'empty';
+        todayStatus.textContent = 'Nog geen sets';
+        todayExEl.textContent = '0 oefeningen';
+        todaySchemasEl.innerHTML = '';
+      } else if (setCount >= 12) {
+        todayCard.dataset.state = 'milestone';
+        todayStatus.textContent = todayPrCount > 0 ? `Stevige sessie · ${todayPrCount} PR` : 'Stevige sessie';
+        todayExEl.textContent = `${uniqueEx} ${uniqueEx === 1 ? 'oefening' : 'oefeningen'}`;
+        todaySchemasEl.innerHTML = [...schemaCounts.entries()]
+          .map(([sc, cnt]) => `<span class="today-schema-chip">${escapeHtml(sc)} · ${cnt}</span>`)
+          .join('');
+      } else {
+        todayCard.dataset.state = 'active';
+        todayStatus.textContent = todayPrCount > 0 ? `Bezig · ${todayPrCount} PR` : 'Bezig';
+        todayExEl.textContent = `${uniqueEx} ${uniqueEx === 1 ? 'oefening' : 'oefeningen'}`;
+        todaySchemasEl.innerHTML = [...schemaCounts.entries()]
+          .map(([sc, cnt]) => `<span class="today-schema-chip">${escapeHtml(sc)} · ${cnt}</span>`)
+          .join('');
+      }
+
+      const todaySorted = todayEntries
+        .slice()
+        .sort((a, b) => ((b.createdAt || 0) - (a.createdAt || 0)) || ((b.set || 0) - (a.set || 0)));
+      const todayMetaEl = document.getElementById('todaySetsMeta');
+      if (todayMetaEl) todayMetaEl.textContent = `${todaySorted.length} ${todaySorted.length === 1 ? 'set' : 'sets'} gelogd`;
+      const todayBodyEl = document.getElementById('todayBody');
+      if (todayBodyEl) {
+        todayBodyEl.innerHTML = todaySorted.length
+          ? todaySorted.map(e => `
+            <tr>
+              <td><span class="badge">${escapeHtml(e.schema || 'Benen')}</span></td>
+              <td>${escapeHtml(e.exercise)}</td>
+              <td>${e.set}</td>
+              <td>${fmtWeight(e)} × ${fmtReps(e.reps, e.partials)}${e.partials ? `<span class="partial-badge">${e.partials} partial${e.partials > 1 ? 's' : ''}</span>` : ''}${e.note ? `<span class="note-tag">${escapeHtml(e.note)}</span>` : ''}${e.rpe ? ` <span class="muted">@${e.rpe}</span>` : ''}</td>
+              <td>${epley(weightInKg(e), e.reps, e.partials)} kg</td>
+              <td><button class="btn-danger" style="padding:5px 9px; font-size:0.76rem;" onclick="deleteEntry('${e.id}')">×</button></td>
+            </tr>
+          `).join('')
+          : `<tr><td colspan="6" class="muted" style="text-align:center; padding:16px 8px;">Nog geen sets gelogd vandaag</td></tr>`;
+      }
+
+      const filterSchema = document.getElementById('tableSchemaFilter').value;
+      const searchVal = (document.getElementById('historySearch')?.value || '').trim().toLowerCase();
+      const filteredHistory = entries
+        .filter(e => filterSchema === 'ALL' || e.schema === filterSchema)
+        .filter(e => !searchVal || e.exercise.toLowerCase().includes(searchVal) || String(e.note || '').toLowerCase().includes(searchVal) || e.date.includes(searchVal))
+        .sort((a, b) => {
+          const d = b.date.localeCompare(a.date);
+          if (d !== 0) return d;
+          const t = (b.createdAt || 0) - (a.createdAt || 0);
+          if (t !== 0) return t;
+          return (b.set || 0) - (a.set || 0);
+        });
+      const historyMetaEl = document.getElementById('historyMeta');
+      if (historyMetaEl) historyMetaEl.textContent = `${filteredHistory.length} sets weergegeven`;
+
+      document.getElementById('recentBody').innerHTML = filteredHistory.length
+        ? filteredHistory.map(e => `
+          <tr>
+            <td>${escapeHtml(fmtDateNL(e.date))}</td>
+            <td><span class="badge">${escapeHtml(e.schema || 'Benen')}</span></td>
+            <td>${escapeHtml(e.exercise)}</td>
+            <td>${e.set}</td>
+            <td>${fmtWeight(e)} × ${fmtReps(e.reps, e.partials)}${e.partials ? `<span class="partial-badge">${e.partials} partial${e.partials > 1 ? 's' : ''}</span>` : ''}${e.note ? `<span class="note-tag">${escapeHtml(e.note)}</span>` : ''}${e.rpe ? ` <span class="muted">@${e.rpe}</span>` : ''}</td>
+            <td>${epley(weightInKg(e), e.reps, e.partials)} kg</td>
+            <td><button class="btn-danger" style="padding:5px 9px; font-size:0.76rem;" onclick="deleteEntry('${e.id}')">×</button></td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="7" class="muted" style="text-align:center; padding:16px 8px;">Geen sets gevonden</td></tr>`;
+
+      const allEx = getAllExercises();
+      const fSel = document.getElementById('filterExercise');
+      const fPrev = fSel.value && allEx.includes(fSel.value) ? fSel.value : allEx[0] || '';
+      fSel.innerHTML = allEx.map(ex => `<option value="${escapeHtml(ex)}">${escapeHtml(ex)}</option>`).join('');
+      if (fPrev) fSel.value = fPrev;
+      renderAnalytics(fPrev);
+
+      document.getElementById('statusText').textContent = `${entries.length} sets · ${allEx.length} oefeningen over 6 groepen`;
+    }
+
+    function renderAnalytics(exercise) {
+      const filtered = entries
+        .filter(e => e.exercise === exercise)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.set - b.set);
+
+      const metaEl = document.getElementById('prExerciseMeta');
+      const wDateEl = document.getElementById('prWeightDate');
+      const e1DateEl = document.getElementById('prE1rmDate');
+      const deltaEl = document.getElementById('prDelta');
+      const sessEl = document.getElementById('prSessions');
+      const lastSetEl = document.getElementById('prLastSet');
+
+      if (!filtered.length) {
+        document.getElementById('prWeight').textContent = '-';
+        document.getElementById('prE1rm').textContent = '-';
+        document.getElementById('prCount').textContent = '0';
+        metaEl.textContent = 'Geen sets gevonden voor deze oefening';
+        wDateEl.textContent = '-';
+        e1DateEl.textContent = '-';
+        deltaEl.textContent = '-';
+        sessEl.textContent = '0 sessies';
+        lastSetEl.textContent = 'Laatste set: -';
+        document.getElementById('trendChart').innerHTML =
+          `<text x="320" y="115" text-anchor="middle" fill="#94a3b8" font-size="14">Geen sessies beschikbaar</text>`;
+        return;
+      }
+
+      let bestWEntry = filtered[0];
+      let bestE1Entry = filtered[0];
+      for (const e of filtered) {
+        if (weightInKg(e) > weightInKg(bestWEntry)) bestWEntry = e;
+        if (epley(weightInKg(e), e.reps, e.partials) > epley(weightInKg(bestE1Entry), bestE1Entry.reps, bestE1Entry.partials)) bestE1Entry = e;
+      }
+
+      const maxW = weightInKg(bestWEntry);
+      const maxE1 = epley(weightInKg(bestE1Entry), bestE1Entry.reps, bestE1Entry.partials);
+      const lastEntry = filtered[filtered.length - 1];
+
+      document.getElementById('prWeight').textContent = `${maxW} kg`;
+      document.getElementById('prE1rm').textContent = `${maxE1} kg`;
+      document.getElementById('prCount').textContent = filtered.length;
+      metaEl.textContent = `${exercise} · Schema: ${lastEntry.schema || 'Benen'}`;
+      wDateEl.textContent = `Behaald op ${fmtDateNL(bestWEntry.date)} (${bestWEntry.reps} reps)`;
+      e1DateEl.textContent = `Behaald op ${fmtDateNL(bestE1Entry.date)} (${bestE1Entry.weight} ${inferUnit(bestE1Entry)}×${fmtReps(bestE1Entry.reps, bestE1Entry.partials)})`;
+      lastSetEl.textContent = `Laatste: ${lastEntry.weight} ${inferUnit(lastEntry)}×${fmtReps(lastEntry.reps, lastEntry.partials)} (${fmtDateNL(lastEntry.date)})`;
+
+      const byDate = new Map();
+      for (const e of filtered) {
+        const val = epley(weightInKg(e), e.reps, e.partials);
+        if (!byDate.has(e.date) || val > byDate.get(e.date)) byDate.set(e.date, val);
+      }
+      const pts = [...byDate.entries()].map(([date, val]) => ({ date, val }));
+      sessEl.textContent = `${pts.length} ${pts.length === 1 ? 'sessie' : 'sessies'}`;
+
+      if (pts.length >= 2) {
+        const first = pts[0].val;
+        const last = pts[pts.length - 1].val;
+        const pct = first > 0 ? (((last - first) / first) * 100).toFixed(1) : '0.0';
+        deltaEl.textContent = `${pct >= 0 ? '+' : ''}${pct}%`;
+        deltaEl.style.background = pct >= 0 ? 'rgba(34, 197, 94, 0.14)' : 'rgba(244, 63, 94, 0.16)';
+        deltaEl.style.color = pct >= 0 ? '#4ade80' : '#fda4af';
+      } else {
+        deltaEl.textContent = 'Basis';
+      }
+
+      const svg = document.getElementById('trendChart');
+      const rangeEl = document.getElementById('chartRange');
+      rangeEl.textContent = `${fmtDateNL(pts[0].date)} → ${fmtDateNL(pts[pts.length - 1].date)}`;
+
+      if (pts.length < 2) {
+        svg.innerHTML = `<text x="320" y="115" text-anchor="middle" fill="#94a3b8" font-size="14">Minimaal 2 sessies nodig voor een trendlijn (${pts[0].val} kg e1RM)</text>`;
+        return;
+      }
+
+      const vals = pts.map(p => p.val);
+      const rawMin = Math.min(...vals);
+      const rawMax = Math.max(...vals);
+      const pad = Math.max((rawMax - rawMin) * 0.18, 4);
+      const min = Math.max(0, rawMin - pad);
+      const max = rawMax + pad;
+
+      const padL = 46, padR = 18, padT = 18, padB = 30;
+      const w = 640 - padL - padR;
+      const h = 225 - padT - padB;
+
+      const coords = pts.map((p, i) => ({
+        x: padL + (i / (pts.length - 1)) * w,
+        y: padT + h - ((p.val - min) / (max - min || 1)) * h,
+        ...p
+      }));
+
+      const gridLines = [0, 0.5, 1].map(t => {
+        const y = padT + h * (1 - t);
+        const val = min + (max - min) * t;
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${padL + w}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4 4" />
+          <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="11">${val.toFixed(0)}</text>
+        `;
+      }).join('');
+
+      const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + h).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + h).toFixed(1)} Z`;
+
+      const bestCoord = coords.reduce((best, c) => (c.val > best.val ? c : best), coords[0]);
+      const dots = coords.map(c => {
+        const isBest = c.date === bestCoord.date && c.val === bestCoord.val;
+        return `
+          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isBest ? 6 : 4.2}" fill="${isBest ? '#facc15' : '#38bdf8'}" stroke="#0b1020" stroke-width="1.5">
+            <title>${fmtDateNL(c.date)}: ${c.val} kg e1RM${isBest ? ' (PR)' : ''}</title>
+          </circle>
+        `;
+      }).join('');
+
+      const midIdx = Math.floor(coords.length / 2);
+      const xLabels = `
+        <text x="${coords[0].x.toFixed(1)}" y="${padT + h + 20}" text-anchor="start" fill="#94a3b8" font-size="11">${fmtDateNL(pts[0].date)}</text>
+        ${coords.length > 2 ? `<text x="${coords[midIdx].x.toFixed(1)}" y="${padT + h + 20}" text-anchor="middle" fill="#94a3b8" font-size="11">${fmtDateNL(pts[midIdx].date)}</text>` : ''}
+        <text x="${coords[coords.length - 1].x.toFixed(1)}" y="${padT + h + 20}" text-anchor="end" fill="#94a3b8" font-size="11">${fmtDateNL(pts[pts.length - 1].date)}</text>
+      `;
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="e1rmAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
+        ${gridLines}
+        <path d="${areaPath}" fill="url(#e1rmAreaGrad)" />
+        <path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        ${dots}
+        ${xLabels}
+      `;
+    }
+
+    window.deleteEntry = function(id) {
+      entries = entries.filter(e => e.id !== id);
+      render();
+      showToast('Set verwijderd');
+    };
+
+    const dateInput = document.getElementById('date');
+    if (!dateInput.value) dateInput.value = todayISO();
+
+    document.getElementById('schemaPills').addEventListener('click', e => {
+      const pill = e.target.closest('.pill[data-schema]');
+      if (!pill) return;
+      const nextSchema = pill.dataset.schema;
+      if (!SCHEMAS.includes(nextSchema)) return;
+      activeSchema = nextSchema;
+      render();
+      showToast(`Schema: ${activeSchema}`);
+    });
+
+    document.getElementById('schemaSelect').addEventListener('change', e => {
+      const nextSchema = e.target.value;
+      if (!SCHEMAS.includes(nextSchema)) return;
+      activeSchema = nextSchema;
+      render();
+      showToast(`Schema: ${activeSchema}`);
+    });
+
+    document.getElementById('exerciseSelect').addEventListener('change', e => {
+      render(e.target.value);
+    });
+    document.getElementById('tableSchemaFilter').addEventListener('change', () => render());
+    document.getElementById('historySearch')?.addEventListener('input', () => render());
+
+    document.getElementById('btnAddExercise').addEventListener('click', () => {
+      const input = document.getElementById('newExercise');
+      const name = input.value.trim();
+      if (!name) return;
+      schemaMap[activeSchema] = schemaMap[activeSchema] || [];
+      if (!schemaMap[activeSchema].includes(name)) schemaMap[activeSchema].push(name);
+      input.value = '';
+      render(name);
+      showToast(`"${name}" toegevoegd aan ${activeSchema}`);
+    });
+
+    document.getElementById('btnMoveExercise').addEventListener('click', () => {
+      const ex = document.getElementById('exerciseSelect').value;
+      const target = document.getElementById('moveTargetSchema').value;
+      if (!ex || !target || target === activeSchema) return;
+      schemaMap[activeSchema] = (schemaMap[activeSchema] || []).filter(x => x !== ex);
+      schemaMap[target] = schemaMap[target] || [];
+      if (!schemaMap[target].includes(ex)) schemaMap[target].push(ex);
+      entries.forEach(e => { if (e.exercise === ex) e.schema = target; });
+      render();
+      showToast(`"${ex}" verplaatst naar ${target}`);
+    });
+
+    document.getElementById('btnRemoveExercise').addEventListener('click', () => {
+      const ex = document.getElementById('exerciseSelect').value;
+      if (!ex) return;
+      schemaMap[activeSchema] = (schemaMap[activeSchema] || []).filter(x => x !== ex);
+      render();
+      showToast(`"${ex}" verwijderd uit ${activeSchema}`);
+    });
+
+    document.getElementById('logForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const date = document.getElementById('date').value || todayISO();
+      const exercise = document.getElementById('exerciseSelect').value;
+      const weight = parseFloat(document.getElementById('weight').value);
+      const reps = parseInt(document.getElementById('reps').value, 10);
+      const partialsRaw = document.getElementById('partials').value;
+      const partials = partialsRaw ? Math.max(0, parseInt(partialsRaw, 10) || 0) : 0;
+      const unit = document.getElementById('unit').value === 'lbs' ? 'lbs' : 'kg';
+      const note = document.getElementById('note').value.trim();
+      const rpeRaw = document.getElementById('rpe').value;
+      const rpe = rpeRaw ? parseFloat(rpeRaw) : null;
+      if (!exercise) { showToast('Kies eerst een oefening'); return; }
+      if (Number.isNaN(weight) || Number.isNaN(reps) || (reps + partials) <= 0) { showToast('Vul gewicht en reps (of partials) in'); return; }
+      const nextSet = entries.filter(x => x.date === date && x.exercise === exercise).length + 1;
+      entries.push({ id: crypto.randomUUID(), date, createdAt: Date.now(), schema: activeSchema, exercise, set: nextSet, weight, unit, reps, partials, note, rpe });
+      document.getElementById('partials').value = '';
+      render(exercise);
+      if (document.getElementById('autoStartTimer')?.checked && timerState !== 'running') {
+        startTimer();
+      }
+      showToast(`Set ${nextSet} opgeslagen (${activeSchema})${partials ? ` + ${partials}p` : ''}`);
+    });
+
+    document.getElementById('quickNoteChips').addEventListener('click', e => {
+      const chip = e.target.closest('.quick-note-chip[data-note]');
+      if (!chip) return;
+      const noteInput = document.getElementById('note');
+      const val = chip.dataset.note;
+      const parts = noteInput.value.split(',').map(s => s.trim()).filter(Boolean);
+      if (!parts.includes(val)) parts.push(val);
+      noteInput.value = parts.join(', ');
+    });
+    document.getElementById('btnUseLastSet').addEventListener('click', e => {
+      const id = e.currentTarget.dataset.entryId;
+      const srcEntry = entries.find(x => x.id === id);
+      if (!srcEntry) return;
+      document.getElementById('weight').value = srcEntry.weight;
+      document.getElementById('unit').value = inferUnit(srcEntry);
+      document.getElementById('reps').value = srcEntry.reps;
+      document.getElementById('partials').value = srcEntry.partials || '';
+      document.getElementById('note').value = srcEntry.note || '';
+      if (srcEntry.rpe != null) document.getElementById('rpe').value = srcEntry.rpe;
+      showToast('Laatste set ingevuld');
+    });
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = current === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      showToast(next === 'light' ? 'Light mode geactiveerd' : 'Dark mode geactiveerd');
+    });
+
+    document.getElementById('btnResetSeed').addEventListener('click', async () => {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(SCHEMA_MAP_KEY);
+      schemaMap = structuredClone(DEFAULT_SCHEMA_MAP);
+      activeSchema = SCHEMAS[0];
+      if (SEED_ENTRIES.length) {
+        entries = [...SEED_ENTRIES];
+        render();
+        showToast(`CSV-basis hersteld (${entries.length} sets)`);
+      } else {
+        await loadExternalSeedIfNeeded(true);
+      }
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        ['tab-log', 'tab-history', 'tab-analytics', 'tab-data'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', target !== id);
+        });
+      });
+    });
+
+    document.getElementById('filterExercise').addEventListener('change', e => renderAnalytics(e.target.value));
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const header = 'date,schema,exercise,set,weight,unit,reps,partials,note,rpe';
+      const rows = entries.map(e => [e.date, e.schema, e.exercise, e.set, e.weight, inferUnit(e), e.reps, e.partials ?? 0, e.note ?? '', e.rpe ?? ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fitness-log-${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('csvInput').addEventListener('change', async e => {
+      const files = [...e.target.files];
+      let added = 0;
+      let skippedDupes = 0;
+      const seen = new Set(entries.map(x => `${x.date}|${x.exercise}|${x.set}|${x.weight}|${inferUnit(x)}|${x.reps}|${x.partials || 0}|${String(x.note || '').trim().toLowerCase()}`));
+
+      const splitCsvLine = (line, delim) => {
+        const out = [];
+        let cur = '';
+        let inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = !inQ;
+          } else if (ch === delim && !inQ) {
+            out.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        out.push(cur.trim());
+        return out;
+      };
+
+      for (const file of files) {
+        const text = await file.text();
+        const lines = text.split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) continue;
+        const delim = lines[0].includes(';') ? ';' : ',';
+        const headerParts = splitCsvLine(lines[0], delim).map(h => h.toLowerCase());
+        const hasSchemaCol = headerParts.includes('schema');
+        const hasDateCol = headerParts.includes('date');
+        const hasExerciseCol = headerParts.includes('exercise');
+        const isAppExport = hasSchemaCol && hasDateCol && hasExerciseCol;
+
+        const idxDate = hasDateCol ? headerParts.indexOf('date') : -1;
+        const idxSchema = hasSchemaCol ? headerParts.indexOf('schema') : -1;
+        const idxEx = hasExerciseCol ? headerParts.indexOf('exercise') : 0;
+        const idxSet = headerParts.includes('set') ? headerParts.indexOf('set') : 1;
+        const idxReps = headerParts.includes('reps') ? headerParts.indexOf('reps') : 2;
+        const idxWeight = headerParts.includes('weight') ? headerParts.indexOf('weight') : 3;
+        const idxUnit = headerParts.includes('unit') ? headerParts.indexOf('unit') : -1;
+        const idxPartials = headerParts.includes('partials') ? headerParts.indexOf('partials') : -1;
+        const idxNote = headerParts.includes('note') ? headerParts.indexOf('note') : -1;
+        const idxRpe = headerParts.includes('rpe') ? headerParts.indexOf('rpe') : -1;
+
+        let lastEx = '';
+        const fileDateMatch = file.name.match(/(\d{2})[-–](\d{2})[-–](\d{2})/);
+        const fallbackDate = fileDateMatch ? `20${fileDateMatch[3]}-${fileDateMatch[2]}-${fileDateMatch[1]}` : todayISO();
+
+        for (let i = 1; i < lines.length; i++) {
+          const parts = splitCsvLine(lines[i], delim);
+          const rawEx = (parts[idxEx] || '').trim();
+          if (!isAppExport && rawEx && rawEx !== '-') lastEx = rawEx;
+          const exercise = isAppExport ? rawEx : lastEx;
+          if (!exercise) continue;
+
+          const dateVal = isAppExport && idxDate >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(parts[idxDate] || '')
+            ? parts[idxDate]
+            : fallbackDate;
+
+          const set = parseInt((parts[idxSet] || '1').replace(/\D/g, ''), 10) || 1;
+          const reps = parseInt((parts[idxReps] || '').replace(',', '.'), 10);
+          const weight = parseFloat((parts[idxWeight] || '').replace(',', '.').replace(/kg/i, ''));
+          if (Number.isNaN(weight) || Number.isNaN(reps)) continue;
+
+          const rpe = (isAppExport && idxRpe >= 0 && parts[idxRpe] !== '' && !Number.isNaN(parseFloat(parts[idxRpe])))
+            ? parseFloat(parts[idxRpe])
+            : null;
+
+          let schema = (isAppExport && idxSchema >= 0 && (SCHEMAS.includes(parts[idxSchema]) || LEGACY_SCHEMA_MAP[parts[idxSchema]]))
+            ? normalizeSchema(parts[idxSchema], exercise)
+            : '';
+          if (!schema) {
+            schema = SCHEMAS.find(s => (schemaMap[s] || []).includes(exercise)) || guessSchemaForExercise(exercise);
+          }
+
+          const rawNote = (isAppExport && idxNote >= 0) ? (parts[idxNote] || '').trim() : '';
+          const rawUnit = (isAppExport && idxUnit >= 0) ? (parts[idxUnit] || '').trim().toLowerCase() : '';
+          const unit = (rawUnit === 'lbs' || /\blbs?\b/.test(rawNote.toLowerCase())) ? 'lbs' : 'kg';
+          const partials = (isAppExport && idxPartials >= 0) ? Math.max(0, parseInt(parts[idxPartials] || '0', 10) || 0) : 0;
+          const key = `${dateVal}|${exercise}|${set}|${weight}|${unit}|${reps}|${partials}|${rawNote.toLowerCase()}`;
+          if (seen.has(key)) { skippedDupes++; continue; }
+          seen.add(key);
+
+          entries.push({ id: crypto.randomUUID(), date: dateVal, createdAt: Date.now() + added, schema, exercise, set, weight, unit, reps, partials, note: rawNote, rpe });
+          schemaMap[schema] = schemaMap[schema] || [];
+          if (!schemaMap[schema].includes(exercise)) schemaMap[schema].push(exercise);
+          added++;
+        }
+      }
+      e.target.value = '';
+      render();
+      showToast(skippedDupes ? `${added} geïmporteerd (${skippedDupes} dubbel overgeslagen)` : `${added} sets geïmporteerd`);
+    });
+
+    let totalSec = 90, leftSec = 90, timerId = null, timerState = 'idle', doneTimeout = null;
+    const timerCard = document.getElementById('timerCard');
+    const timerStatus = document.getElementById('timerStatus');
+    const timerProgress = document.getElementById('timerProgress');
+    const display = document.getElementById('timerDisplay');
+    const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+    function setTimerState(nextState) {
+      timerState = nextState;
+      timerCard.dataset.state = nextState;
+      timerCard.classList.toggle('is-running', nextState === 'running');
+      timerCard.classList.toggle('is-paused', nextState === 'paused');
+      timerCard.classList.toggle('is-done', nextState === 'done');
+      if (nextState === 'running') timerStatus.textContent = 'Loopt';
+      else if (nextState === 'paused') timerStatus.textContent = 'Pauze';
+      else if (nextState === 'done') timerStatus.textContent = 'Klaar!';
+      else timerStatus.textContent = 'Klaar';
+    }
+
+    function playTimerDoneCue() {
+      try {
+        if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.value = 0.06;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close().catch(() => {}); }, 220);
+      } catch {}
+    }
+
+    const drawTimer = () => {
+      display.textContent = fmt(leftSec);
+      const pct = totalSec > 0 ? Math.max(0, Math.min(100, (leftSec / totalSec) * 100)) : 0;
+      timerProgress.style.width = `${pct}%`;
+    };
+
+    document.querySelectorAll('[data-sec]').forEach(b => b.addEventListener('click', () => {
+      clearInterval(timerId); timerId = null;
+      clearTimeout(doneTimeout);
+      document.getElementById('timerToggle').textContent = 'Start';
+      totalSec = leftSec = Number(b.dataset.sec);
+      setTimerState('idle');
+      drawTimer();
+    }));
+
+    function startTimer() {
+      const btn = document.getElementById('timerToggle');
+      clearInterval(timerId); timerId = null;
+      clearTimeout(doneTimeout);
+      btn.textContent = 'Pauze';
+      setTimerState('running');
+      timerId = setInterval(() => {
+        leftSec = Math.max(0, leftSec - 1);
+        drawTimer();
+        if (leftSec <= 0) {
+          clearInterval(timerId); timerId = null;
+          btn.textContent = 'Start';
+          leftSec = totalSec;
+          setTimerState('done');
+          playTimerDoneCue();
+          showToast('Rusttijd voorbij!');
+          doneTimeout = setTimeout(() => {
+            setTimerState('idle');
+            drawTimer();
+          }, 1800);
+        }
+      }, 1000);
+    }
+
+    const autoStartEl = document.getElementById('autoStartTimer');
+    if (autoStartEl) {
+      try {
+        const savedAuto = localStorage.getItem(AUTO_TIMER_KEY);
+        if (savedAuto !== null) autoStartEl.checked = savedAuto === '1';
+      } catch {}
+      autoStartEl.addEventListener('change', () => {
+        try { localStorage.setItem(AUTO_TIMER_KEY, autoStartEl.checked ? '1' : '0'); } catch {}
+      });
+    }
+
+    document.getElementById('timerToggle').addEventListener('click', () => {
+      const btn = document.getElementById('timerToggle');
+      clearTimeout(doneTimeout);
+      if (timerId) {
+        clearInterval(timerId); timerId = null;
+        btn.textContent = 'Hervat';
+        setTimerState('paused');
+      } else {
+        startTimer();
+      }
+    });
+
+    document.getElementById('timerReset').addEventListener('click', () => {
+      clearInterval(timerId); timerId = null;
+      clearTimeout(doneTimeout);
+      document.getElementById('timerToggle').textContent = 'Start';
+      leftSec = totalSec;
+      setTimerState('idle');
+      drawTimer();
+    });
+    drawTimer();
+
+    async function loadExternalSeedIfNeeded(force = false) {
+      try {
+        const hasLocal = !force && !!localStorage.getItem(STORAGE_KEY);
+        if (hasLocal) return;
+        const res = await fetch('./seed-data.json?v=27', { cache: 'no-cache' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) {
+          SEED_ENTRIES = data;
+          entries = data.map(e => ({
+            ...e,
+            schema: normalizeSchema(e.schema, e.exercise),
+            unit: inferUnit(e),
+            note: e.note || '',
+            partials: inferPartials(e)
+          }));
+          saveEntries();
+          render();
+          if (force) showToast(`CSV-basis hersteld (${entries.length} sets)`);
+        }
+      } catch {}
+    }
+
+    render();
+    loadExternalSeedIfNeeded(false);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then(reg => {
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                showToast('Nieuwe versie klaar — herlaad voor v27');
+              }
+            });
+          });
+        }).catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
