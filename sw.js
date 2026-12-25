@@ -1,8 +1,9 @@
-const CACHE_NAME = 'fitness-log-v26';
+const CACHE_NAME = 'fitness-log-v27';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './seed-data.json',
   './icon-192.png',
   './icon-512.png'
 ];
