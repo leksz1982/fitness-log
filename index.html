@@ -1705,7 +1705,10 @@
     });
 
     document.getElementById('btnReloadSeed')?.addEventListener('click', async () => {
-      try { localStorage.removeItem('lex_fitness_show_seed_today_v29'); } catch {}
+      try {
+        localStorage.removeItem('lex_fitness_show_seed_today_v29');
+        localStorage.removeItem(SESSION_HIDE_KEY);
+      } catch {}
       await loadExternalSeedIfNeeded(true);
     });
 
@@ -1803,17 +1806,15 @@
     });
 
     document.getElementById('btnResetSeed').addEventListener('click', async () => {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(SCHEMA_MAP_KEY);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(SCHEMA_MAP_KEY);
+        localStorage.removeItem(SESSION_HIDE_KEY);
+        localStorage.removeItem('lex_fitness_show_seed_today_v29');
+      } catch {}
       schemaMap = structuredClone(DEFAULT_SCHEMA_MAP);
       activeSchema = SCHEMAS[0];
-      if (SEED_ENTRIES.length) {
-        entries = [...SEED_ENTRIES];
-        render();
-        showToast(`CSV-basis hersteld (${entries.length} sets)`);
-      } else {
-        await loadExternalSeedIfNeeded(true);
-      }
+      await loadExternalSeedIfNeeded(true);
     });
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -2092,23 +2093,33 @@
       try {
         const hasLocal = !force && !!localStorage.getItem(STORAGE_KEY);
         if (hasLocal) return;
-        const res = await fetch('./seed-data.json?v=30', { cache: 'no-cache' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data) && data.length) {
-          SEED_ENTRIES = data;
-          entries = data.map(e => ({
-            ...e,
-            schema: normalizeSchema(e.schema, e.exercise),
-            unit: inferUnit(e),
-            note: e.note || '',
-            partials: inferPartials(e)
-          }));
-          saveEntries();
-          render();
-          if (force) showToast(`CSV-basis hersteld (${entries.length} sets)`);
+        if (force) showToast('Seed-data ophalen...');
+        const res = await fetch(`./seed-data.json?v=30&t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) {
+          showToast(`Seed mislukt (HTTP ${res.status})`);
+          return;
         }
-      } catch {}
+        const data = await res.json();
+        if (!Array.isArray(data) || !data.length) {
+          showToast('seed-data.json is leeg of ongeldig');
+          return;
+        }
+        SEED_ENTRIES = data;
+        entries = data.map(e => ({
+          ...e,
+          source: e.source || (String(e.id || '').startsWith('csv-') ? 'seed' : 'live'),
+          schema: normalizeSchema(e.schema, e.exercise),
+          unit: inferUnit(e),
+          note: e.note || '',
+          partials: inferPartials(e)
+        }));
+        try { localStorage.removeItem(SESSION_HIDE_KEY); } catch {}
+        saveEntries();
+        render();
+        if (force) showToast(`CSV-basis hersteld (${entries.length} sets)`);
+      } catch (err) {
+        showToast(`Fout bij laden seed: ${err && err.message ? err.message : 'onbekend'}`);
+      }
     }
 
     render();
