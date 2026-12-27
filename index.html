@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=29" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=29" />
-  <title>Fitness Log v29</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=30" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=30" />
+  <title>Fitness Log v30</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -596,9 +596,9 @@
 <body>
   <header>
     <div class="header-brand">
-      <img src="./icon-192.png?v=29" alt="Fitness Log logo" class="header-logo" />
+      <img src="./icon-192.png?v=30" alt="Fitness Log logo" class="header-logo" />
       <div>
-        <h1>Fitness Log v29</h1>
+        <h1>Fitness Log v30</h1>
         <div class="sub" id="statusText">Schema’s gekoppeld aan oefeningen</div>
       </div>
     </div>
@@ -629,10 +629,29 @@
           </div>
         </div>
         <form id="logForm" class="form-stack" novalidate>
-          <div>
-            <label for="date">Datum</label>
-            <div class="date-field-wrap">
-              <input type="date" id="date" required />
+          <div class="grid-2">
+            <div>
+              <label for="date">Datum</label>
+              <div class="date-field-wrap">
+                <input type="date" id="date" required />
+              </div>
+            </div>
+            <div>
+              <label for="sessionSelect">Sessie op deze dag</label>
+              <div style="display:flex; gap:6px;">
+                <select id="sessionSelect" class="dropdown-accent" aria-label="Actieve sessie"></select>
+                <button type="button" class="btn-ghost" id="btnNewSession" title="Nieuwe sessie op deze dag">+ Sessie</button>
+              </div>
+            </div>
+          </div>
+          <div class="grid-2" id="sessionMetaBox">
+            <div>
+              <label for="sessionTitle">Sessietitel (opt.)</label>
+              <input type="text" id="sessionTitle" maxlength="50" placeholder="bijv. Ochtend Rug, Avond Armen" />
+            </div>
+            <div>
+              <label for="sessionNote">Sessienotitie (opt.)</label>
+              <input type="text" id="sessionNote" maxlength="100" placeholder="bijv. Partner mee, focus techniek" />
             </div>
           </div>
 
@@ -656,18 +675,7 @@
               <button type="button" class="btn-ghost" id="btnAddExercise">+ Toevoegen</button>
             </div>
 
-            <div class="schema-manage-bar">
-              <select id="moveTargetSchema" aria-label="Doelgroep voor verplaatsen">
-                <option value="Benen">Benen</option>
-                <option value="Rug">Rug</option>
-                <option value="Borst">Borst</option>
-                <option value="Buik">Buik</option>
-                <option value="Armen">Armen</option>
-                <option value="Schouders">Schouders</option>
-              </select>
-              <button type="button" class="btn-ghost" id="btnMoveExercise">Verplaats</button>
-              <button type="button" class="btn-danger" id="btnRemoveExercise">Verwijder uit groep</button>
-            </div>
+
           </div>
 
           <div class="grid-3">
@@ -733,6 +741,7 @@
           <div class="actions" style="justify-content:center;">
             <button type="button" class="btn-success" id="timerToggle">Start</button>
             <button type="button" class="btn-ghost" id="timerReset">Reset</button>
+            <button type="button" class="btn-ghost" id="timerTestCue" title="Test signaal">Signaal</button>
           </div>
           <label style="display:flex; align-items:center; gap:8px; justify-content:center; margin:10px 0 0; font-size:0.78rem; color:var(--muted); cursor:pointer;">
             <input type="checkbox" id="autoStartTimer" style="width:auto; min-height:0; padding:0;" checked />
@@ -752,6 +761,7 @@
           </div>
           <div class="today-meta">
             <span id="todayExercises">0 oefeningen</span>
+            <span class="badge" id="monthSessionsBadge" title="Aantal trainingssessies in de actieve maand">Deze maand: 0 sessies</span>
             <div class="today-schemas" id="todaySchemas"></div>
           </div>
         </div>
@@ -762,7 +772,7 @@
           <h2 style="margin:0;">Sets van vandaag</h2>
           <div class="actions">
             <span class="muted" id="todaySetsMeta">0 sets gelogd</span>
-            <button type="button" class="btn-ghost" id="btnHideTodayCsv" style="padding:5px 10px; font-size:0.76rem;">Verberg eerdere CSV-sets</button>
+            <button type="button" class="btn-ghost" id="btnExportToday" style="padding:5px 10px; font-size:0.76rem;">Exporteer vandaag (CSV)</button>
           </div>
         </div>
         <div style="overflow-x:auto;">
@@ -903,6 +913,32 @@
       </div>
     </section>
 
+    <section id="tab-groups" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;">Groepenbeheer</h2>
+          <div class="muted">Verplaats oefeningen tussen groepen of verwijder ze uit een groep. Toevoegen blijft op het Logboek.</div>
+        </div>
+        <div style="min-width:180px;">
+          <label for="manageSchemaSelect">Groep</label>
+          <select id="manageSchemaSelect" class="dropdown-accent"></select>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Oefening</th>
+              <th>Sets</th>
+              <th>Verplaats naar</th>
+              <th>Acties</th>
+            </tr>
+          </thead>
+          <tbody id="groupManageBody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section id="tab-data" class="card hidden">
       <h2 style="margin-top:0;">Data & Beheer</h2>
       <p class="muted" style="margin-top:0;">Je trainingsdata wordt lokaal opgeslagen in je browser. Maak regelmatig een CSV-back-up voordat je grote updates doet.</p>
@@ -946,6 +982,7 @@
     <button class="nav-btn active" data-tab="tab-log" style="padding:8px 10px;">Logboek</button>
     <button class="nav-btn" data-tab="tab-history" style="padding:8px 10px;">Geschiedenis</button>
     <button class="nav-btn" data-tab="tab-analytics" style="padding:8px 10px;">PR’s</button>
+    <button class="nav-btn" data-tab="tab-groups" style="padding:8px 10px;">Groepen</button>
     <button class="nav-btn" data-tab="tab-data" style="padding:8px 10px;">Data</button>
   </nav>
 
@@ -955,6 +992,9 @@
     const THEME_KEY = 'lex_fitness_theme_v22';
     const AUTO_TIMER_KEY = 'lex_fitness_auto_timer_v22';
     const SESSION_HIDE_KEY = 'lex_fitness_hidden_today_ids_v28';
+    const SESSION_META_KEY = 'lex_fitness_session_meta_v30';
+    const ACTIVE_SESSION_KEY = 'lex_fitness_active_session_v30';
+    const TIMER_END_KEY = 'lex_fitness_timer_end_v30';
     const SCHEMAS = ['Benen', 'Rug', 'Borst', 'Buik', 'Armen', 'Schouders'];
     const LEGACY_SCHEMA_MAP = {
       Legday: 'Benen',
@@ -1191,6 +1231,95 @@
       btn.dataset.entryId = lastSession[lastSession.length - 1].id;
     }
 
+    
+    function loadSessionMeta() {
+      try {
+        const raw = localStorage.getItem(SESSION_META_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch { return {}; }
+    }
+    function saveSessionMeta(meta) {
+      try { localStorage.setItem(SESSION_META_KEY, JSON.stringify(meta)); } catch {}
+    }
+    function getSessionId(entry) {
+      if (entry && entry.sessionId) return entry.sessionId;
+      return entry && entry.date ? `${entry.date}-1` : 'unknown-1';
+    }
+    function getSessionsForDate(dateIso) {
+      const ids = new Set([`${dateIso}-1`]);
+      for (const e of entries) {
+        if (e.date === dateIso) ids.add(getSessionId(e));
+      }
+      const meta = loadSessionMeta();
+      for (const k of Object.keys(meta)) {
+        if (k.startsWith(`${dateIso}-`)) ids.add(k);
+      }
+      return [...ids].sort();
+    }
+    function getActiveSessionIdForDate(dateIso) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY) || '{}');
+        if (saved && saved.date === dateIso && saved.sessionId) return saved.sessionId;
+      } catch {}
+      const list = getSessionsForDate(dateIso);
+      return list[list.length - 1] || `${dateIso}-1`;
+    }
+    function setActiveSessionIdForDate(dateIso, sessionId) {
+      try { localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify({ date: dateIso, sessionId })); } catch {}
+    }
+    function renderSessionControls(dateIso) {
+      const sel = document.getElementById('sessionSelect');
+      const titleInput = document.getElementById('sessionTitle');
+      const noteInput = document.getElementById('sessionNote');
+      if (!sel) return;
+      const sessions = getSessionsForDate(dateIso);
+      const activeSid = getActiveSessionIdForDate(dateIso);
+      const meta = loadSessionMeta();
+      sel.innerHTML = sessions.map((sid, idx) => {
+        const customTitle = (meta[sid] && meta[sid].title) ? ` — ${meta[sid].title}` : '';
+        return `<option value="${escapeHtml(sid)}">Sessie ${idx + 1}${escapeHtml(customTitle)}</option>`;
+      }).join('');
+      sel.value = sessions.includes(activeSid) ? activeSid : sessions[0];
+      const curMeta = meta[sel.value] || {};
+      if (titleInput && document.activeElement !== titleInput) titleInput.value = curMeta.title || '';
+      if (noteInput && document.activeElement !== noteInput) noteInput.value = curMeta.note || '';
+    }
+    function countSessionsInMonth(yyyymm) {
+      const keys = new Set();
+      for (const e of entries) {
+        if (String(e.date || '').startsWith(yyyymm)) {
+          keys.add(e.sessionId || e.date);
+        }
+      }
+      return keys.size;
+    }
+    function renderGroupManager() {
+      const sel = document.getElementById('manageSchemaSelect');
+      const body = document.getElementById('groupManageBody');
+      if (!sel || !body) return;
+      const cur = sel.value && SCHEMAS.includes(sel.value) ? sel.value : activeSchema;
+      sel.innerHTML = SCHEMAS.map(s => `<option value="${s}">${s}</option>`).join('');
+      sel.value = cur;
+      const list = (schemaMap[cur] || []).slice().sort((a, b) => a.localeCompare(b, 'nl'));
+      const targets = SCHEMAS.filter(s => s !== cur);
+      body.innerHTML = list.length ? list.map(ex => {
+        const cnt = entries.filter(e => e.exercise === ex).length;
+        const opts = targets.map(t => `<option value="${t}">Naar ${t}</option>`).join('');
+        return `
+          <tr>
+            <td>${escapeHtml(ex)}</td>
+            <td>${cnt}</td>
+            <td><select class="grp-target" data-ex="${escapeHtml(ex)}" style="min-width:130px;">${opts}</select></td>
+            <td class="actions">
+              <button type="button" class="btn-ghost grp-move" data-ex="${escapeHtml(ex)}" style="padding:5px 9px; font-size:0.76rem;">Verplaats</button>
+              <button type="button" class="btn-danger grp-remove" data-ex="${escapeHtml(ex)}" style="padding:5px 9px; font-size:0.76rem;">Verwijder uit groep</button>
+            </td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="4" class="muted" style="text-align:center; padding:14px;">Geen oefeningen in ${escapeHtml(cur)}</td></tr>`;
+    }
+
     function render(preferredExercise = '') {
       saveEntries();
       saveSchemaMap();
@@ -1201,8 +1330,9 @@
       renderExercisesForSchema(activeSchema, preferredExercise);
       renderGhostHint(document.getElementById('exerciseSelect').value);
 
-      const moveSel = document.getElementById('moveTargetSchema');
-      moveSel.innerHTML = SCHEMAS.filter(s => s !== activeSchema).map(s => `<option value="${s}">Naar ${s}</option>`).join('');
+      const activeDateIso = document.getElementById('date')?.value || todayISO();
+      renderSessionControls(activeDateIso);
+      renderGroupManager();
 
       const today = todayISO();
       let hiddenTodayIds = new Set();
@@ -1233,6 +1363,12 @@
         if (epley(weightInKg(te), te.reps, te.partials) > bestPriorE1) todayPrCount++;
       }
       document.getElementById('statSets').textContent = todayEntries.length;
+      const monthBadge = document.getElementById('monthSessionsBadge');
+      if (monthBadge) {
+        const ym = today.slice(0, 7);
+        const mCount = countSessionsInMonth(ym);
+        monthBadge.textContent = `Deze maand: ${mCount} ${mCount === 1 ? 'sessie' : 'sessies'}`;
+      }
       document.getElementById('statVol').textContent = `${Math.round(vol)} kg`;
       document.getElementById('statE1rm').textContent = `${topE1} kg`;
 
@@ -1481,6 +1617,78 @@
       });
     }
 
+
+    document.getElementById('sessionSelect')?.addEventListener('change', e => {
+      const d = document.getElementById('date')?.value || todayISO();
+      setActiveSessionIdForDate(d, e.target.value);
+      render();
+    });
+    document.getElementById('btnNewSession')?.addEventListener('click', () => {
+      const d = document.getElementById('date')?.value || todayISO();
+      const existing = getSessionsForDate(d);
+      const nextNum = existing.length + 1;
+      const nextSid = `${d}-${nextNum}`;
+      setActiveSessionIdForDate(d, nextSid);
+      render();
+      showToast(`Nieuwe sessie ${nextNum} gestart`);
+    });
+    const saveCurSessionMeta = () => {
+      const d = document.getElementById('date')?.value || todayISO();
+      const sid = getActiveSessionIdForDate(d);
+      const meta = loadSessionMeta();
+      meta[sid] = {
+        title: (document.getElementById('sessionTitle')?.value || '').trim(),
+        note: (document.getElementById('sessionNote')?.value || '').trim()
+      };
+      saveSessionMeta(meta);
+    };
+    document.getElementById('sessionTitle')?.addEventListener('input', saveCurSessionMeta);
+    document.getElementById('sessionNote')?.addEventListener('input', saveCurSessionMeta);
+    document.getElementById('date')?.addEventListener('change', () => render());
+
+    document.getElementById('btnExportToday')?.addEventListener('click', () => {
+      const today = todayISO();
+      const todayRows = entries.filter(e => e.date === today && e.source !== 'seed');
+      if (!todayRows.length) { showToast('Geen live sets van vandaag om te exporteren'); return; }
+      const header = 'date,sessionId,schema,exercise,set,weight,unit,reps,partials,note,rpe';
+      const rows = todayRows.map(e => [e.date, getSessionId(e), e.schema, e.exercise, e.set, e.weight, inferUnit(e), e.reps, e.partials ?? 0, e.note ?? '', e.rpe ?? ''].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `fitness-log-vandaag-${today}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`${todayRows.length} sets van vandaag geëxporteerd`);
+    });
+
+    document.getElementById('manageSchemaSelect')?.addEventListener('change', () => renderGroupManager());
+    document.getElementById('groupManageBody')?.addEventListener('click', e => {
+      const grp = document.getElementById('manageSchemaSelect')?.value || activeSchema;
+      const moveBtn = e.target.closest('.grp-move');
+      if (moveBtn) {
+        const ex = moveBtn.dataset.ex;
+        const row = moveBtn.closest('tr');
+        const target = row?.querySelector('.grp-target')?.value;
+        if (!ex || !target || target === grp) return;
+        schemaMap[grp] = (schemaMap[grp] || []).filter(x => x !== ex);
+        schemaMap[target] = schemaMap[target] || [];
+        if (!schemaMap[target].includes(ex)) schemaMap[target].push(ex);
+        entries.forEach(en => { if (en.exercise === ex) en.schema = target; });
+        render();
+        showToast(`"${ex}" verplaatst naar ${target}`);
+        return;
+      }
+      const remBtn = e.target.closest('.grp-remove');
+      if (remBtn) {
+        const ex = remBtn.dataset.ex;
+        if (!ex) return;
+        schemaMap[grp] = (schemaMap[grp] || []).filter(x => x !== ex);
+        render();
+        showToast(`"${ex}" verwijderd uit ${grp}`);
+      }
+    });
+
     window.deleteEntry = function(id) {
       entries = entries.filter(e => e.id !== id);
       render();
@@ -1585,7 +1793,8 @@
       if (!exercise) { showToast('Kies eerst een oefening'); return; }
       if (Number.isNaN(weight) || Number.isNaN(reps) || (reps + partials) <= 0) { showToast('Vul gewicht en reps (of partials) in'); return; }
       const nextSet = entries.filter(x => x.date === date && x.exercise === exercise).length + 1;
-      entries.push({ id: crypto.randomUUID(), date, createdAt: Date.now(), source: 'live', schema: activeSchema, exercise, set: nextSet, weight, unit, reps, partials, note, rpe });
+      const sessionId = getActiveSessionIdForDate(date);
+      entries.push({ id: crypto.randomUUID(), date, sessionId, createdAt: Date.now(), source: 'live', schema: activeSchema, exercise, set: nextSet, weight, unit, reps, partials, note, rpe });
       document.getElementById('partials').value = '';
       render(exercise);
       if (document.getElementById('autoStartTimer')?.checked && timerState !== 'running') {
@@ -1641,7 +1850,7 @@
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         const target = btn.dataset.tab;
-        ['tab-log', 'tab-history', 'tab-analytics', 'tab-data'].forEach(id => {
+        ['tab-log', 'tab-history', 'tab-analytics', 'tab-groups', 'tab-data'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.classList.toggle('hidden', target !== id);
         });
@@ -1779,21 +1988,27 @@
       else timerStatus.textContent = 'Klaar';
     }
 
+    let timerEndAt = null;
     function playTimerDoneCue() {
       try {
-        if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+        if (navigator.vibrate) navigator.vibrate([180, 90, 180, 90, 260]);
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = 880;
-        gain.gain.value = 0.06;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        setTimeout(() => { osc.stop(); ctx.close().catch(() => {}); }, 220);
+        const notes = [880, 880, 1174.66];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = freq;
+          gain.gain.value = 0.08;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          const startAt = ctx.currentTime + i * 0.24;
+          osc.start(startAt);
+          osc.stop(startAt + 0.17);
+        });
+        setTimeout(() => { ctx.close().catch(() => {}); }, 1200);
       } catch {}
     }
 
@@ -1803,9 +2018,39 @@
       timerProgress.style.width = `${pct}%`;
     };
 
+    function finishTimer() {
+      clearInterval(timerId); timerId = null;
+      timerEndAt = null;
+      try { localStorage.removeItem(TIMER_END_KEY); } catch {}
+      document.getElementById('timerToggle').textContent = 'Start';
+      leftSec = totalSec;
+      setTimerState('done');
+      playTimerDoneCue();
+      showToast('Rusttijd voorbij!');
+      doneTimeout = setTimeout(() => {
+        setTimerState('idle');
+        drawTimer();
+      }, 2400);
+    }
+
+    function syncTimerFromEndTime() {
+      if (timerState !== 'running' || !timerEndAt) return;
+      const rem = Math.ceil((timerEndAt - Date.now()) / 1000);
+      if (rem <= 0) {
+        leftSec = 0;
+        drawTimer();
+        finishTimer();
+      } else {
+        leftSec = rem;
+        drawTimer();
+      }
+    }
+
     document.querySelectorAll('[data-sec]').forEach(b => b.addEventListener('click', () => {
       clearInterval(timerId); timerId = null;
       clearTimeout(doneTimeout);
+      timerEndAt = null;
+      try { localStorage.removeItem(TIMER_END_KEY); } catch {}
       document.getElementById('timerToggle').textContent = 'Start';
       totalSec = leftSec = Number(b.dataset.sec);
       setTimerState('idle');
@@ -1816,25 +2061,24 @@
       const btn = document.getElementById('timerToggle');
       clearInterval(timerId); timerId = null;
       clearTimeout(doneTimeout);
+      const dur = leftSec > 0 ? leftSec : totalSec;
+      timerEndAt = Date.now() + dur * 1000;
+      try { localStorage.setItem(TIMER_END_KEY, JSON.stringify({ endAt: timerEndAt, totalSec })); } catch {}
       btn.textContent = 'Pauze';
       setTimerState('running');
-      timerId = setInterval(() => {
-        leftSec = Math.max(0, leftSec - 1);
-        drawTimer();
-        if (leftSec <= 0) {
-          clearInterval(timerId); timerId = null;
-          btn.textContent = 'Start';
-          leftSec = totalSec;
-          setTimerState('done');
-          playTimerDoneCue();
-          showToast('Rusttijd voorbij!');
-          doneTimeout = setTimeout(() => {
-            setTimerState('idle');
-            drawTimer();
-          }, 1800);
-        }
-      }, 1000);
+      syncTimerFromEndTime();
+      timerId = setInterval(syncTimerFromEndTime, 250);
     }
+
+    document.getElementById('timerTestCue')?.addEventListener('click', () => {
+      playTimerDoneCue();
+      showToast('Signaal getest');
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncTimerFromEndTime();
+    });
+    window.addEventListener('pageshow', syncTimerFromEndTime);
 
     const autoStartEl = document.getElementById('autoStartTimer');
     if (autoStartEl) {
@@ -1852,6 +2096,8 @@
       clearTimeout(doneTimeout);
       if (timerId) {
         clearInterval(timerId); timerId = null;
+        timerEndAt = null;
+        try { localStorage.removeItem(TIMER_END_KEY); } catch {}
         btn.textContent = 'Hervat';
         setTimerState('paused');
       } else {
@@ -1862,6 +2108,8 @@
     document.getElementById('timerReset').addEventListener('click', () => {
       clearInterval(timerId); timerId = null;
       clearTimeout(doneTimeout);
+      timerEndAt = null;
+      try { localStorage.removeItem(TIMER_END_KEY); } catch {}
       document.getElementById('timerToggle').textContent = 'Start';
       leftSec = totalSec;
       setTimerState('idle');
@@ -1873,7 +2121,7 @@
       try {
         const hasLocal = !force && !!localStorage.getItem(STORAGE_KEY);
         if (hasLocal) return;
-        const res = await fetch('./seed-data.json?v=29', { cache: 'no-cache' });
+        const res = await fetch('./seed-data.json?v=30', { cache: 'no-cache' });
         if (!res.ok) return;
         const data = await res.json();
         if (Array.isArray(data) && data.length) {

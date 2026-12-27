@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitness-log-v29';
+const CACHE_NAME = 'fitness-log-v30';
 const ASSETS = [
   './',
   './index.html',
@@ -28,13 +28,16 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
   const isNav = event.request.mode === 'navigate' || event.request.destination === 'document';
-  if (isNav) {
+  const isSeed = reqUrl.pathname.endsWith('/seed-data.json') || reqUrl.pathname.endsWith('seed-data.json');
+  if (isNav || isSeed) {
     event.respondWith(
       fetch(event.request)
         .then(res => {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy)).catch(() => {});
+          const cacheKey = isNav ? './index.html' : event.request;
+          caches.open(CACHE_NAME).then(cache => cache.put(cacheKey, copy)).catch(() => {});
           return res;
         })
         .catch(() => caches.match(event.request).then(c => c || caches.match('./index.html')))
