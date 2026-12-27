@@ -603,19 +603,24 @@
     .month-ring-pill {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 4px 10px 4px 6px;
+      gap: 9px;
+      padding: 6px 14px 6px 9px;
       border-radius: 999px;
       background: var(--surface-2);
-      border: 1px solid var(--border);
-      font-size: 0.76rem;
-      font-weight: 700;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      font-size: 0.9rem;
+      font-weight: 800;
       color: var(--text);
       white-space: nowrap;
     }
+    .month-ring-pill small {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
     .month-ring-svg {
-      width: 20px;
-      height: 20px;
+      width: 26px;
+      height: 26px;
       flex-shrink: 0;
       transform: rotate(-90deg);
     }
@@ -663,10 +668,6 @@
       </div>
     </div>
     <div class="actions">
-      <span class="header-month-pill" id="headerMonthDays" title="Aantal unieke trainingsdagen in de actieve maand">
-        <span class="header-month-dot"></span>
-        <span>0 dagen</span>
-      </span>
       <button type="button" class="btn-ghost" id="btnTheme" aria-label="Wissel tussen light en dark mode">Light mode</button>
     </div>
   </header>
@@ -676,12 +677,13 @@
       <div class="card">
         <div class="card-title-row">
           <h2>Set loggen</h2>
-          <div class="month-ring-pill" id="logMonthRing" title="Unieke trainingsdagen deze maand">
+          <div class="month-ring-pill" id="logMonthRing" title="Unieke trainingsdagen in de actieve maand">
             <svg class="month-ring-svg" viewBox="0 0 24 24" aria-hidden="true">
               <circle class="month-ring-bg" cx="12" cy="12" r="9"></circle>
               <circle class="month-ring-fg" id="monthRingArc" cx="12" cy="12" r="9" stroke-dasharray="56.55" stroke-dashoffset="56.55"></circle>
             </svg>
-            <span id="logMonthDaysText">0 d</span>
+            <span id="logMonthDaysText">0 dagen</span>
+            <small id="logMonthLabel">deze maand</small>
           </div>
         </div>
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
@@ -1399,8 +1401,9 @@
     function countSessionsInMonth(yyyymm) {
       const days = new Set();
       for (const e of entries) {
-        if (String(e.date || '').startsWith(yyyymm)) {
-          days.add(e.date);
+        const d = String(e && e.date ? e.date : '').trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d.startsWith(yyyymm)) {
+          days.add(d);
         }
       }
       return days.size;
@@ -1484,13 +1487,15 @@
       if (monthBadge) {
         monthBadge.textContent = `Deze maand: ${mCount} ${mCount === 1 ? 'dag' : 'dagen'}`;
       }
-      const headerMonthEl = document.getElementById('headerMonthDays');
-      if (headerMonthEl) {
-        headerMonthEl.innerHTML = `<span class="header-month-dot"></span><span>${mCount} ${mCount === 1 ? 'dag' : 'dagen'}</span>`;
-      }
       const logMonthText = document.getElementById('logMonthDaysText');
       if (logMonthText) {
         logMonthText.textContent = `${mCount} ${mCount === 1 ? 'dag' : 'dagen'}`;
+      }
+      const logMonthLabel = document.getElementById('logMonthLabel');
+      if (logMonthLabel) {
+        const monthNames = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+        const [yy, mm] = ym.split('-').map(Number);
+        logMonthLabel.textContent = (yy && mm >= 1 && mm <= 12) ? `${monthNames[mm - 1]} ${yy}` : 'deze maand';
       }
       const ringArc = document.getElementById('monthRingArc');
       if (ringArc) {
