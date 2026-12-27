@@ -591,6 +591,66 @@
     }
     .nav-btn { background: transparent; border: none; color: var(--muted); font-size: 0.84rem; padding: 8px 18px; }
     .nav-btn.active { color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+    .card-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .card-title-row h2 { margin: 0; }
+    .month-ring-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px 4px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .month-ring-svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      transform: rotate(-90deg);
+    }
+    .month-ring-bg {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.25);
+      stroke-width: 2.6;
+    }
+    .month-ring-fg {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.3s ease;
+    }
+    .header-month-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .header-month-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent-2);
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -603,6 +663,10 @@
       </div>
     </div>
     <div class="actions">
+      <span class="header-month-pill" id="headerMonthDays" title="Aantal unieke trainingsdagen in de actieve maand">
+        <span class="header-month-dot"></span>
+        <span>0 dagen</span>
+      </span>
       <button type="button" class="btn-ghost" id="btnTheme" aria-label="Wissel tussen light en dark mode">Light mode</button>
     </div>
   </header>
@@ -610,7 +674,16 @@
   <main>
     <section id="tab-log" class="layout-main">
       <div class="card">
-        <h2>Set loggen</h2>
+        <div class="card-title-row">
+          <h2>Set loggen</h2>
+          <div class="month-ring-pill" id="logMonthRing" title="Unieke trainingsdagen deze maand">
+            <svg class="month-ring-svg" viewBox="0 0 24 24" aria-hidden="true">
+              <circle class="month-ring-bg" cx="12" cy="12" r="9"></circle>
+              <circle class="month-ring-fg" id="monthRingArc" cx="12" cy="12" r="9" stroke-dasharray="56.55" stroke-dashoffset="56.55"></circle>
+            </svg>
+            <span id="logMonthDaysText">0 d</span>
+          </div>
+        </div>
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:12px;">
           <div style="min-width:170px;">
             <label for="schemaSelect">Groep / menu</label>
@@ -629,24 +702,11 @@
           </div>
         </div>
         <form id="logForm" class="form-stack" novalidate>
-          <div class="grid-2">
-            <div>
-              <label for="date">Datum</label>
-              <div class="date-field-wrap">
-                <input type="date" id="date" required />
-              </div>
+          <div>
+            <label for="date">Datum</label>
+            <div class="date-field-wrap">
+              <input type="date" id="date" required />
             </div>
-            <div>
-              <label for="sessionSelect">Sessie op deze dag</label>
-              <div style="display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; align-items:center;">
-                <select id="sessionSelect" class="dropdown-accent" aria-label="Actieve sessie"></select>
-                <button type="button" class="btn-ghost" id="btnNewSession" title="Nieuwe sessie op deze dag" style="padding:10px 11px; flex-shrink:0;">+ Sessie</button>
-              </div>
-            </div>
-          </div>
-          <div id="sessionMetaBox">
-            <label for="sessionNote">Sessienotitie (opt.)</label>
-            <input type="text" id="sessionNote" maxlength="100" placeholder="bijv. Ochtend Rug, partner mee, focus techniek" />
           </div>
 
           <div>
@@ -1414,11 +1474,31 @@
         if (epley(weightInKg(te), te.reps, te.partials) > bestPriorE1) todayPrCount++;
       }
       document.getElementById('statSets').textContent = todayEntries.length;
+      const ym = (document.getElementById('date')?.value || today).slice(0, 7);
+      const mCount = countSessionsInMonth(ym);
+      const daysInMonth = (() => {
+        const [yy, mm] = ym.split('-').map(Number);
+        return (yy && mm) ? new Date(yy, mm, 0).getDate() : 30;
+      })();
       const monthBadge = document.getElementById('monthSessionsBadge');
       if (monthBadge) {
-        const ym = today.slice(0, 7);
-        const mCount = countSessionsInMonth(ym);
         monthBadge.textContent = `Deze maand: ${mCount} ${mCount === 1 ? 'dag' : 'dagen'}`;
+      }
+      const headerMonthEl = document.getElementById('headerMonthDays');
+      if (headerMonthEl) {
+        headerMonthEl.innerHTML = `<span class="header-month-dot"></span><span>${mCount} ${mCount === 1 ? 'dag' : 'dagen'}</span>`;
+      }
+      const logMonthText = document.getElementById('logMonthDaysText');
+      if (logMonthText) {
+        logMonthText.textContent = `${mCount} ${mCount === 1 ? 'dag' : 'dagen'}`;
+      }
+      const ringArc = document.getElementById('monthRingArc');
+      if (ringArc) {
+        const circ = 2 * Math.PI * 9;
+        const targetGoal = Math.min(daysInMonth, 16);
+        const ratio = Math.max(0, Math.min(1, mCount / (targetGoal || 1)));
+        ringArc.setAttribute('stroke-dasharray', circ.toFixed(2));
+        ringArc.setAttribute('stroke-dashoffset', (circ * (1 - ratio)).toFixed(2));
       }
       document.getElementById('statVol').textContent = `${Math.round(vol)} kg`;
       document.getElementById('statE1rm').textContent = `${topE1} kg`;
