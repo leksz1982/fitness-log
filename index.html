@@ -7,9 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=30" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=30" />
-  <title>Fitness Log v30</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=31" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=31" />
+  <title>Fitness Log v31</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -596,9 +596,9 @@
 <body>
   <header>
     <div class="header-brand">
-      <img src="./icon-192.png?v=30" alt="Fitness Log logo" class="header-logo" />
+      <img src="./icon-192.png?v=31" alt="Fitness Log logo" class="header-logo" />
       <div>
-        <h1>Fitness Log v30</h1>
+        <h1>Fitness Log v31</h1>
         <div class="sub" id="statusText">Schema’s gekoppeld aan oefeningen</div>
       </div>
     </div>
@@ -1102,8 +1102,69 @@
       } catch { return SEED_ENTRIES.map(e => ({ ...e, partials: inferPartials(e) })); }
     }
 
+    const IDB_NAME = 'lex_fitness_idb_v31';
+    const IDB_STORE = 'entries_store';
+    let idbReadyPromise = null;
+    let memEntriesFallback = null;
+
+    function openEntriesDb() {
+      if (idbReadyPromise) return idbReadyPromise;
+      idbReadyPromise = new Promise((resolve) => {
+        try {
+          if (!('indexedDB' in window)) return resolve(null);
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      });
+      return idbReadyPromise;
+    }
+
+    async function idbGetEntries() {
+      const db = await openEntriesDb();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.get('all');
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+          req.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      });
+    }
+
+    async function idbSetEntries(list) {
+      const db = await openEntriesDb();
+      if (!db) return false;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.put(list, 'all');
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => resolve(false);
+        } catch { resolve(false); }
+      });
+    }
+
     function saveEntries() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      memEntriesFallback = entries;
+      idbSetEntries(entries).then(ok => {
+        if (ok) {
+          try { localStorage.removeItem(STORAGE_KEY); } catch {}
+          return;
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+        } catch {}
+      });
     }
 
     const LBS_TO_KG = 0.45359237;
@@ -1335,7 +1396,7 @@
           }
         }
       } catch {}
-      const showSeedToday = localStorage.getItem('lex_fitness_show_seed_today_v29') === '1';
+      const showSeedToday = localStorage.getItem('lex_fitness_show_seed_today_v31') === '1';
       const todayEntries = entries.filter(e =>
         e.date === today &&
         !hiddenTodayIds.has(e.id) &&
@@ -1698,7 +1759,7 @@
     document.getElementById('btnShowHiddenToday')?.addEventListener('click', () => {
       try {
         localStorage.removeItem(SESSION_HIDE_KEY);
-        localStorage.setItem('lex_fitness_show_seed_today_v29', '1');
+        localStorage.setItem('lex_fitness_show_seed_today_v31', '1');
       } catch {}
       render();
       showToast('Alle Vandaag-sets (incl. seed) weer zichtbaar');
@@ -1706,7 +1767,7 @@
 
     document.getElementById('btnReloadSeed')?.addEventListener('click', async () => {
       try {
-        localStorage.removeItem('lex_fitness_show_seed_today_v29');
+        localStorage.removeItem('lex_fitness_show_seed_today_v31');
         localStorage.removeItem(SESSION_HIDE_KEY);
       } catch {}
       await loadExternalSeedIfNeeded(true);
@@ -1810,7 +1871,7 @@
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(SCHEMA_MAP_KEY);
         localStorage.removeItem(SESSION_HIDE_KEY);
-        localStorage.removeItem('lex_fitness_show_seed_today_v29');
+        localStorage.removeItem('lex_fitness_show_seed_today_v31');
       } catch {}
       schemaMap = structuredClone(DEFAULT_SCHEMA_MAP);
       activeSchema = SCHEMAS[0];
@@ -2089,12 +2150,32 @@
     });
     drawTimer();
 
+    async function hydrateFromIndexedDb() {
+      try {
+        const idbList = await idbGetEntries();
+        if (Array.isArray(idbList) && idbList.length) {
+          entries = idbList.map(e => ({
+            ...e,
+            source: e.source || (String(e.id || '').startsWith('csv-') ? 'seed' : 'live'),
+            schema: normalizeSchema(e.schema, e.exercise),
+            unit: inferUnit(e),
+            note: e.note || '',
+            partials: inferPartials(e)
+          }));
+          try { localStorage.removeItem(STORAGE_KEY); } catch {}
+          render();
+          return true;
+        }
+      } catch {}
+      return false;
+    }
+
     async function loadExternalSeedIfNeeded(force = false) {
       try {
-        const hasLocal = !force && !!localStorage.getItem(STORAGE_KEY);
+        const hasLocal = !force && (!!localStorage.getItem(STORAGE_KEY) || (await idbGetEntries())?.length);
         if (hasLocal) return;
         if (force) showToast('Seed-data ophalen...');
-        const res = await fetch(`./seed-data.json?v=30&t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`./seed-data.json?v=31&t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) {
           showToast(`Seed mislukt (HTTP ${res.status})`);
           return;
@@ -2113,8 +2194,14 @@
           note: e.note || '',
           partials: inferPartials(e)
         }));
-        try { localStorage.removeItem(SESSION_HIDE_KEY); } catch {}
-        saveEntries();
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(SESSION_HIDE_KEY);
+        } catch {}
+        const savedIdb = await idbSetEntries(entries);
+        if (!savedIdb) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch {}
+        }
         render();
         if (force) showToast(`CSV-basis hersteld (${entries.length} sets)`);
       } catch (err) {
@@ -2122,8 +2209,11 @@
       }
     }
 
-    render();
-    loadExternalSeedIfNeeded(false);
+    (async () => {
+      render();
+      const restored = await hydrateFromIndexedDb();
+      if (!restored) await loadExternalSeedIfNeeded(false);
+    })();
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -2133,7 +2223,7 @@
             if (!nw) return;
             nw.addEventListener('statechange', () => {
               if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-                showToast('Nieuwe versie klaar — herlaad voor v30');
+                showToast('Nieuwe versie klaar — herlaad voor v31');
               }
             });
           });
